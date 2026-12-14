@@ -94,6 +94,8 @@ export interface ExtractResult {
   image_count: number;
   images_downloaded: number;
   images_failed: number;
+  video_paths: string[];
+  audio_paths: string[];
   filepath: string;
   status: ExtractStatus;
   errors: string[];
@@ -239,6 +241,8 @@ export interface Settings {
   output_dir: string;
   concurrency: number;
   download_images: boolean;
+  download_videos: boolean;
+  download_audio: boolean;
   /** 表格导出为"纯数据"：只写算好的值（无公式、无样式），供脚本/其他系统读取 */
   export_pure_data: boolean;
 }

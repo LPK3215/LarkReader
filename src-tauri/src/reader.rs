@@ -242,9 +242,53 @@ fn mime_from_path(path: &Path) -> String {
     .to_string()
 }
 
+/// Markdown 链接只能打开当前阅读目录下的本地音视频。解析符号链接后再检查边界。
+pub(crate) fn reader_media_path(root: &str, path: &str) -> AppResult<PathBuf> {
+    let root = Path::new(root);
+    let path = Path::new(path);
+    if !root.is_absolute() || !path.is_absolute() || !crate::media::has_media_extension(path) {
+        return Err(AppError::InvalidInput("无效的本地音视频路径".into()));
+    }
+    let root = root.canonicalize()?;
+    let path = path.canonicalize()?;
+    if !root.is_dir()
+        || !path.starts_with(&root)
+        || !path.is_file()
+        || !crate::media::is_reader_media(&path)?
+    {
+        return Err(AppError::InvalidInput(
+            "只能打开阅读目录中的音视频文件".into(),
+        ));
+    }
+    Ok(path)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reader_media_stays_inside_root() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("阅读");
+        std::fs::create_dir(&root).unwrap();
+        std::fs::write(root.join("演示.MP4"), "x").unwrap();
+        std::fs::write(root.join("录音.FLAC"), "x").unwrap();
+        std::fs::write(tmp.path().join("外部.wav"), "x").unwrap();
+        std::fs::write(root.join("脚本.exe"), "x").unwrap();
+        std::fs::write(root.join("源码.ts"), "export type X = string;").unwrap();
+        std::fs::write(tmp.path().join("外部.mp4"), "x").unwrap();
+        let resolve = |file: &str| {
+            reader_media_path(&root.to_string_lossy(), &root.join(file).to_string_lossy())
+        };
+        assert!(resolve("演示.MP4").is_ok());
+        assert!(resolve("录音.FLAC").is_ok());
+        assert!(resolve("../外部.wav").is_err());
+        assert!(resolve("脚本.exe").is_err());
+        assert!(resolve("源码.ts").is_err());
+        assert!(resolve("../外部.mp4").is_err());
+        assert!(resolve("不存在.mp4").is_err());
+    }
 
     #[test]
     fn test_is_markdown_extensions() {

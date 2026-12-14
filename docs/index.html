@@ -58,14 +58,14 @@
     <div class="hero-inner">
       <div class="hero-tag">
         <span class="dot"></span>
-        v0.4.0 · 公开测试
+        v0.5.0 · 公开测试
       </div>
       <h1 class="hero-title">
         飞书知识库，<br>
         一键<span class="hl">本地阅读</span>
       </h1>
       <p class="hero-sub">
-        把整个 Wiki 或单篇文档备份成 Markdown + 图片，结构、附件全保留。<br>
+        把知识库或单篇文档备份成 Markdown，图片、视频和音频原件随正文保存。<br>
         <strong>桌面原生 · 数据本地 · 不依赖云服务</strong>。
       </p>
 
@@ -206,7 +206,7 @@
           </div>
 
           <ul class="case-types">
-            <li>📄 <strong>docx 正文</strong> · 导出 Markdown、图片本地化、附件原样</li>
+            <li>📄 <strong>docx 正文</strong> · 导出 Markdown，图片、音频和视频可分别下载</li>
             <li>📊 <strong>Sheet</strong> · 导出 .xlsx</li>
             <li>📋 <strong>Bitable</strong> · 导出 .ndjson + .manifest.json</li>
             <li>📎 <strong>文件附件</strong> · 18 种扩展名、原样字节下载</li>
@@ -671,12 +671,12 @@
 
         <article class="dl-card">
           <h3>下载预编译包（推荐）</h3>
-          <p class="dl-sub">GitHub Releases 提供 Windows MSI / macOS DMG / Linux AppImage / Linux deb。</p>
+          <p class="dl-sub">本版提供 Windows x64 安装包，可选 EXE 或 MSI。</p>
           <a class="btn btn-primary btn-block" href="https://github.com/LPK3215/LarkReader/releases/latest" target="_blank" rel="noopener">
             <span>从 GitHub Releases 下载</span>
             <span class="btn-arrow">↗</span>
           </a>
-          <p class="dl-version">当前版本 <strong>v0.4.0</strong> · 2026-11 发布</p>
+          <p class="dl-version">当前版本 <strong>v0.5.0</strong> · 2026-12 发布</p>
         </article>
 
         <article class="dl-card">
@@ -723,7 +723,7 @@ npm run tauri build</code></pre>
         </details>
         <details class="faq-item">
           <summary>支持哪些飞书内容类型？</summary>
-          <p>Doc（旧文档 / 新文档）、Sheet、Bitable、File、Folder。Doc 支持富文本、表格、代码块、图片附件；Sheet 导出 XLSX，Bitable 导出 NDJSON + manifest；File 按原始格式下载到本地。</p>
+          <p>文档支持富文本、表格、代码块、图片和音视频。电子表格导出为 XLSX，多维表格导出为 NDJSON 和清单，音视频附件按行号保存。也可直接粘贴飞书云盘文件链接下载原件。</p>
         </details>
         <details class="faq-item">
           <summary>登录态会自动续期吗？</summary>

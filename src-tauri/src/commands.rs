@@ -405,8 +405,12 @@ pub fn set_settings(settings: Settings, state: State<'_, AppState>) -> Result<()
         .map_err(AppError::InvalidSetting)?;
     save_settings(&settings)?;
     crate::logger::info(format!(
-        "更新设置：输出目录={}，图片并发数={}，下载图片={}",
-        settings.output_dir, settings.concurrency, settings.download_images
+        "更新设置：输出目录={}，图片并发数={}，下载图片={}，下载内嵌视频={}，下载内嵌音频={}",
+        settings.output_dir,
+        settings.concurrency,
+        settings.download_images,
+        settings.download_videos,
+        settings.download_audio
     ));
     let mut current = state
         .settings
@@ -852,6 +856,14 @@ pub fn read_reader_text(path: String) -> Result<String, AppError> {
 #[tauri::command]
 pub fn read_reader_binary(path: String) -> Result<ReaderBinary, AppError> {
     crate::reader::read_reader_binary(&path)
+}
+
+/// 音视频由系统播放器直接读文件，避免通过 IPC 传输大文件。
+#[tauri::command]
+pub fn open_reader_media(root: String, path: String) -> Result<(), AppError> {
+    let media = crate::reader::reader_media_path(&root, &path)?;
+    tauri_plugin_opener::open_path(media, None::<&str>)
+        .map_err(|e| AppError::Other(format!("无法打开音视频：{e}")))
 }
 
 /// 在导出目录树里找第一篇 Markdown（任务历史「应用内阅读」自动打开用）

@@ -10,6 +10,7 @@ pub mod isolated_browser;
 pub mod lark;
 pub mod logger;
 pub mod markdown;
+mod media;
 pub mod models;
 pub mod reader;
 pub mod wiki;
@@ -96,6 +97,7 @@ pub fn run() {
             commands::read_reader_md,
             commands::read_reader_text,
             commands::read_reader_binary,
+            commands::open_reader_media,
             commands::find_first_reader_doc,
         ])
         .run(tauri::generate_context!())

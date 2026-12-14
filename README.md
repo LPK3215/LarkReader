@@ -4,7 +4,7 @@
 
 <br>
 
-[![Version](https://img.shields.io/badge/version-0.4.0-blue)](./docs/BACKEND.md)
+[![Version](https://img.shields.io/badge/version-0.5.0-blue)](./docs/BACKEND.md)
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-green)](./LICENSE)
 [![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)](https://tauri.app)
 [![Rust](https://img.shields.io/badge/Rust-stable-DEA584?logo=rust&logoColor=white)](https://www.rust-lang.org)
@@ -26,7 +26,7 @@
 
 LarkReader 解决一个具体问题：**把飞书知识库变成你硬盘上可直接阅读、离线可用的文件**。
 
-- **导出**：递归遍历知识库，Doc → Markdown（图片本地化）、Sheet → XLSX（**只有只读权限的表格也能导出**：官方导出接口被拒时自动降级为读取单元格生成；工作台 / 设置里还可勾选「**表格导出为纯数据**」，让产物里全是算好的值，便于喂给脚本）、Bitable → NDJSON、file 附件 → 原样字节、画板（内嵌 mermaid / PlantUML 与独立 board 节点）→ 预览图 JPG/PNG + 正文保留 ```` ```mermaid ```` 源码块 + 源码单独落 `.mmd`/`.puml` 文件，整棵目录树按飞书层级与排序落盘；
+- **导出**：递归遍历知识库，Doc → Markdown（图片与内嵌视频本地化）、Sheet → XLSX（**只有只读权限的表格也能导出**：官方导出接口被拒时自动降级为读取单元格生成；工作台 / 设置里还可勾选「**表格导出为纯数据**」，让产物里全是算好的值，便于喂给脚本）、Bitable → NDJSON、file 附件 → 原样字节、画板（内嵌 mermaid / PlantUML 与独立 board 节点）→ 预览图 JPG/PNG + 正文保留 ```` ```mermaid ```` 源码块 + 源码单独落 `.mmd`/`.puml` 文件，整棵目录树按飞书层级与排序落盘；
 - **阅读**：内置「本地阅读」页，直接浏览已导出的 Markdown 与图片，不依赖网络和飞书登录；
 - **边界**：纯本地工具，无自建服务端、无遥测。凭据由官方 `lark-cli` 在本机托管，LarkReader 不保存飞书密码或 token。
 
@@ -47,6 +47,7 @@ LarkReader 解决一个具体问题：**把飞书知识库变成你硬盘上可�
 | 🧩 内嵌内容还原 | 内嵌电子表格按子表渲染并另存 xlsx、单元格图片落盘、多维表格转 NDJSON、**内嵌画板（mermaid / PlantUML）出预览图 + 保留原始源码块 + 源码单独落 `.mmd`/`.puml` 文件**、`<html5-block>` 内容块还原、文档级表格转 Markdown 管道表、深层标题 `h7~h9` 保留层级、可还原标签（书签 / 按钮 / @提及 / 文献）就地转 Markdown；离线还原不了的内容在文末如实提示，不静默丢内容 |
 | 🌲 Wiki 递归导出 | 保留目录层级与飞书排序；选文件夹自动含全部后代；循环 / 深度 ≤ 64 层 / 节点 ≤ 10,000 三重保护；同名知识库原子建目录不互覆 |
 | 📊 表格与数据库 | Sheet → XLSX；Bitable 每张数据表 → NDJSON + `.manifest.json` 元数据（base_token / table_id / rev / 记录统计） |
+| 🎬 音视频原件 | 工作台支持 `/file/` 云盘直链、`/docx/` 文档直链、知识库独立文件和多维表格附件字段。 可导出正文、卡片、表格、分栏、高亮块、引用和列表里的音视频原件。视频放在 `<文档名>_videos/`，录音、音乐等音频放在 `<文档名>_audio/`。工作台和设置中可分别关闭。同一文档内重复引用只下载一次，点击正文链接可用系统播放器打开。需要相应下载权限，不抓取外站播放器或直播内容 |
 | 📎 文件附件 | Wiki 页面挂载的 `file` 节点（zip / pdf / docx 等）按原始字节下载，文件名 = 位置前缀 + 原标题，字节数与上传一致 |
 | 🧭 后台任务 | 任务立即返回 ID 后台执行；9 阶段进度（总数 / 完成数 / 当前标题 / 预计剩余）；协作式取消并返回部分结果；历史持久化（24 小时 / ≤ 100 条） |
 | 📚 本地阅读 | 新增 Reader 页：浏览导出目录、渲染 Markdown 与图片（data URL 内联），离线可用 |
@@ -63,7 +64,7 @@ LarkReader 解决一个具体问题：**把飞书知识库变成你硬盘上可�
 <img src="./docs/assets/export-pipeline.svg" alt="导出流水线" width="100%"/>
 </div>
 
-前后端通过 Tauri IPC 通信：**31 个命令**，入参 camelCase / 出参 snake_case，业务错误统一走 `AppError{code, message, retryable}`，模型以 `src-tauri/src/models.rs` 与 `src/api/types.ts` 为准（改一侧必须同步另一侧）。
+前后端通过 Tauri IPC 通信：**32 个命令**，入参 camelCase / 出参 snake_case，业务错误统一走 `AppError{code, message, retryable}`，模型以 `src-tauri/src/models.rs` 与 `src/api/types.ts` 为准（改一侧必须同步另一侧）。
 
 ## 🛠 技术栈
 
@@ -149,7 +150,7 @@ npm run release -- <版本> # 发版：门禁 → 版本回写 → tag → 推�
 |---|---|
 | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | **使用说明（面向最终用户）**：界面总览、首次引导、知识库下载/扫描模式、本地阅读、历史、日志、设置、更新、FAQ |
 | [docs/manual-checklist.md](docs/manual-checklist.md) | **人工验收清单**：安装发布版后逐项过功能，全绿再对外宣传 |
-| [docs/BACKEND.md](docs/BACKEND.md) | 后端功能、31 个 Tauri 命令接口、数据结构、模块职责、验证状态（唯一主文档） |
+| [docs/BACKEND.md](docs/BACKEND.md) | 后端功能、32 个 Tauri 命令接口、数据结构、模块职责、验证状态（唯一主文档） |
 
 | [docs/release-and-update.md](docs/release-and-update.md) | 构建 · 发布 · 应用内更新完整手册（环境、本地打包、签名密钥、GitHub Actions 三平台出包、问题排查） |
 | [docs/FEISHU_AUTH.md](docs/FEISHU_AUTH.md) | 飞书自建应用创建、权限清单、登录链路说明 |
@@ -196,7 +197,7 @@ LarkReader 不保存、也不接触飞书密码或 token。凭据由官方 `lark
 <details>
 <summary><b>支持哪些内容类型？</b></summary>
 
-Doc（docx 正文 → Markdown + 图片本地化）、Sheet → XLSX、Bitable → NDJSON（含 manifest 元数据）、`file` 节点附件（zip / pdf / docx 等原样字节）、画板（文档内嵌 mermaid / PlantUML → 预览图 JPG/PNG + 正文原始 mermaid 源码块 + 独立 `.mmd`/`.puml` 源码文件；知识库里独立的 board 节点 → 预览图 JPG/PNG + 独立 `.mmd`/`.puml` 源码文件）。不支持或失败的节点会在结果中分类如实上报，不会伪装成功。
+Doc（docx 正文 → Markdown + 图片与内嵌视频本地化）、Sheet → XLSX、Bitable → NDJSON（含 manifest 元数据）、`file` 节点附件（zip / pdf / docx 等原样字节）、画板（文档内嵌 mermaid / PlantUML → 预览图 JPG/PNG + 正文原始 mermaid 源码块 + 独立 `.mmd`/`.puml` 源码文件；知识库里独立的 board 节点 → 预览图 JPG/PNG + 独立 `.mmd`/`.puml` 源码文件）。不支持或失败的节点会在结果中分类如实上报，不会伪装成功。
 </details>
 
 <details>
@@ -244,6 +245,12 @@ Tauri 2 跨平台：Windows / macOS / Linux。推送 `v*` tag 后由 GitHub Acti
 **LPK3215** — [17538703215@163.com](mailto:17538703215@163.com)
 
 ## 📋 更新日志
+
+### 0.5.0（2026-12-14）
+
+- 新增原始视频和音频下载，工作台可分别开关。支持直接粘贴飞书云盘文件和文档链接。
+- 支持文档表格、分栏、高亮块、列表和多维表格附件字段中的音视频。正文链接指向本地原件。
+- 根据文件头补全或纠正常见音视频后缀，保留同名的不同文件，避免把 TypeScript 源码当作视频。
 
 ### 0.4.0（2026-11-13）
 

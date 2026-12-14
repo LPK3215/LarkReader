@@ -2157,7 +2157,7 @@ dependencies = [
 
 [[package]]
 name = "lark-reader"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -2165,6 +2165,7 @@ dependencies = [
  "csv",
  "dirs",
  "fs2",
+ "infer",
  "pulldown-cmark",
  "qrcode",
  "rayon",
@@ -2173,6 +2174,7 @@ dependencies = [
  "rust_xlsxwriter",
  "serde",
  "serde_json",
+ "sha2",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",

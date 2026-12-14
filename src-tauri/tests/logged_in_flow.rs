@@ -136,6 +136,8 @@ fn test_logged_in_05_extract_doc() {
         output_dir: temp_dir.to_string_lossy().to_string(),
         concurrency: 3,
         download_images: true,
+        download_videos: true,
+        download_audio: true,
         export_pure_data: false,
     };
 

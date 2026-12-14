@@ -1,0 +1,57 @@
+[
+  {
+    "name": "sample_audio.wav",
+    "size": 176444,
+    "sha256": "106afe2eb86858a3b5bb6079886bb1b0520da66782d8479da87af5fa596d42d8"
+  },
+  {
+    "name": "LR-同名录音.MP3",
+    "size": 21568,
+    "sha256": "3b8cdc570f8478691a6f4f8faaadb28404fc0aaa8d3e645d995c105b11a6d07f"
+  },
+  {
+    "name": "LR-同名录音.MP3",
+    "size": 1480,
+    "sha256": "4bf41fc89fd6d9bccc592a37d8ee6058bc8952b1db4eaf852d5968e959646ac8"
+  },
+  {
+    "name": "LR-录音 & 听力 [A] #50% (一).m4a",
+    "size": 24934,
+    "sha256": "1bcdbe14465543fa56387e45aa9e1f46c4cd9997653637c6f028a1c6b4fef0b4"
+  },
+  {
+    "name": "LR-无损.flac",
+    "size": 50298,
+    "sha256": "1c5b12350709c82513f1728ca9b8cff37b02e359c933df01720de31a83c42d08"
+  },
+  {
+    "name": "LR-原始音轨.aac",
+    "size": 27497,
+    "sha256": "23c5d06af4bc2cc38b2e52909ec4d377879d263982af73b5daa3aaf787b0fd65"
+  },
+  {
+    "name": "LR-会议.ogg",
+    "size": 28978,
+    "sha256": "4a8780c18bf71df3c93619fda2f3d5f4de406615f5b52a5841f511a215936854"
+  },
+  {
+    "name": "LR-语音.opus",
+    "size": 31583,
+    "sha256": "f142434e2d0f722e597eda053294a7616087eeffeee2e61e39d435c315f80079"
+  },
+  {
+    "name": "LR-旧录音.wma",
+    "size": 38944,
+    "sha256": "d231f7925e25894f127ac1b9eacac5909280f1071efccbf38b17298142b8b04d"
+  },
+  {
+    "name": "LR-无损.aiff",
+    "size": 370494,
+    "sha256": "8cd10f17afcfddeb17daafdea75bad8ad198bf7e0b12cd5abb716bd08535a657"
+  },
+  {
+    "name": "LR-窄带语音.amr",
+    "size": 3558,
+    "sha256": "086b24422a74e4542590c911b1b1fde5f02874e6f90af6de299f92a2d1f902c7"
+  }
+]

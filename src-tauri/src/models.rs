@@ -167,6 +167,12 @@ pub struct ExtractResult {
     pub images_downloaded: usize,
     /// 下载失败的图片数
     pub images_failed: usize,
+    /// 实际保存的内嵌视频，按文件去重。旧任务历史没有这一项。
+    #[serde(default)]
+    pub video_paths: Vec<String>,
+    /// 实际保存的内嵌音频，按文件去重。
+    #[serde(default)]
+    pub audio_paths: Vec<String>,
     /// 保存的文件路径
     pub filepath: String,
     /// 提取状态
@@ -535,6 +541,12 @@ pub struct Settings {
     pub concurrency: usize,
     /// 是否下载图片
     pub download_images: bool,
+    /// 文档中的视频单独控制，旧配置默认开启。
+    #[serde(default = "default_download_media")]
+    pub download_videos: bool,
+    /// 音频的下载独立于视频和图片。
+    #[serde(default = "default_download_media")]
+    pub download_audio: bool,
     /// 表格导出模式：`true` = **纯数据**（只写算好的值，不带公式与样式）
     ///
     /// 背景（2026-10-09 实测）：官方导出任务接口产出的 xlsx 里，公式单元格**只有公式、
@@ -593,6 +605,10 @@ pub fn validate_output_directory_writable(path: &std::path::Path) -> Result<(), 
         .map_err(|e| format!("输出目录写入探测清理失败: {e}"))
 }
 
+fn default_download_media() -> bool {
+    true
+}
+
 impl Default for Settings {
     fn default() -> Self {
         let output_dir = dirs::document_dir()
@@ -607,6 +623,8 @@ impl Default for Settings {
             output_dir,
             concurrency: 5,
             download_images: true,
+            download_videos: default_download_media(),
+            download_audio: default_download_media(),
             // 保持官方导出版式（公式保留为公式）；需要"文件里全是值"时由用户显式开启
             export_pure_data: false,
         }
@@ -779,11 +797,13 @@ pub struct FetchDocument {
     pub reference_map: serde_json::Value,
 }
 
-/// docs +media-preview 返回的数据
+/// docs +media-preview / +media-download 返回的数据
 #[derive(Debug, Clone, Deserialize)]
 pub struct MediaPreviewData {
     #[serde(rename = "saved_path", default)]
     pub saved_path: Option<String>,
+    pub content_type: Option<String>,
+    pub size_bytes: Option<u64>,
 }
 
 /// wiki +node-get 返回的节点信息
@@ -830,11 +850,13 @@ mod tests {
     fn settings_without_export_pure_data_stays_compatible() {
         let json = r#"{"output_dir":"D:\\x","concurrency":5,"download_images":true}"#;
         let settings: Settings = serde_json::from_str(json).expect("旧配置应能反序列化");
+        assert!(settings.download_videos && settings.download_audio);
         assert!(!settings.export_pure_data, "缺省必须是官方版式（false）");
         assert!(settings.validate().is_ok());
 
-        let pure = r#"{"output_dir":"D:\\x","concurrency":5,"download_images":true,"export_pure_data":true}"#;
+        let pure = r#"{"output_dir":"D:\\x","concurrency":5,"download_images":true,"download_videos":false,"download_audio":false,"export_pure_data":true}"#;
         let settings: Settings = serde_json::from_str(pure).expect("新配置应能反序列化");
+        assert!(!settings.download_videos && !settings.download_audio);
         assert!(settings.export_pure_data);
     }
 }

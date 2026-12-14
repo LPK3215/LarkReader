@@ -1,13 +1,6 @@
 //! 文档提取主流程
 //!
-//! 直接参考 Python MVP (extract_generic.py) 的实现方式：
-//! 1. fetch_doc → 获取 Markdown 正文
-//! 2. extract_images → 正则提取图片引用
-//! 3. for 循环逐张下载图片（串行，不用并发）
-//! 4. 替换 Markdown 中的远程 URL 为本地路径
-//! 5. 保存 .md 文件
-//!
-//! 不用 tokio，不用 spawn_blocking，简单直接。
+//! 获取正文，下载图片、音视频和内嵌对象，在临时目录中生成 Markdown 并一并提交。
 
 use std::collections::HashSet;
 use std::fs;
@@ -18,6 +11,7 @@ use std::sync::Arc;
 use crate::error::{AppError, AppResult};
 use crate::lark;
 use crate::markdown;
+use crate::media::{self, Kind};
 use crate::models::{ExtractResult, ExtractStatus, PreviewResult, Settings};
 use rayon::prelude::*;
 
@@ -27,7 +21,7 @@ use rayon::prelude::*;
 /// - `https://xxx.feishu.cn/wiki/<node_token>`
 /// - 纯 node_token 字符串
 pub fn parse_node_token(url: &str) -> String {
-    let url = url.trim();
+    let url = url.trim().split(['?', '#']).next().unwrap_or("");
     // 如果是纯 token（不含 /），直接返回（去掉可能的 query string）
     if !url.contains('/') {
         return url.split(['?', '#']).next().unwrap_or(url).to_string();
@@ -155,10 +149,7 @@ fn resolve_document_title(wiki_url: &str, content: &str) -> String {
     extract_title_from_url(wiki_url)
 }
 
-/// 提取单篇文档：正文 + 图片下载 + 保存 .md
-///
-/// 对应 Python: main() 中的单文档处理逻辑
-/// 串行下载，不用并发，简单可靠
+/// 提取单篇文档及其内嵌资源
 pub fn extract_doc(url: &str, output_dir: &str, settings: &Settings) -> AppResult<ExtractResult> {
     extract_doc_with_title(url, None, output_dir, settings)
 }
@@ -360,6 +351,23 @@ fn extract_doc_with_title_controlled(
         content = markdown::replace_image_urls(&content, &url_map);
     }
 
+    // 同一 token 在表格和正文中可复用同一份文件。
+    let video_dir_name = Kind::Video.dir_name(&filename);
+    let audio_dir_name = Kind::Audio.dir_name(&filename);
+    let media = media::localize(
+        &mut content,
+        &temp_dir.path().join(&video_dir_name),
+        &temp_dir.path().join(&audio_dir_name),
+        settings,
+        cancelled.as_deref(),
+        |source, token, path| match source {
+            media::Source::Document => lark::docs_av_download(token, path, cancelled.as_deref()),
+            media::Source::Drive => lark::drive_source(token, path, cancelled.as_deref()),
+        },
+    )?;
+    let media_failed = media.errors.len();
+    errors.extend(media.errors);
+
     // 4.5 全文检索内嵌富对象（表格 / 多维表格 / 画板 / 标签形态的图片）
     //
     // 为什么必须单独做：`docs +fetch --doc-format markdown` 对内嵌电子表格这类
@@ -373,6 +381,8 @@ fn extract_doc_with_title_controlled(
     let tables_dir = temp_dir.path().join(&tables_dir_name);
     let embedded_ctx = EmbeddedContext {
         wiki_url: &wiki_url,
+        settings,
+        base_media: Default::default(),
         tables_dir: &tables_dir,
         tables_dir_name: &tables_dir_name,
         img_dir: &img_dir,
@@ -427,28 +437,51 @@ fn extract_doc_with_title_controlled(
         }
     }
 
-    // 5. 保存 .md 文件
+    // 5. 保存 .md 文件。取消时由临时目录清理所有未提交的资源。
+    if cancelled
+        .as_deref()
+        .is_some_and(|flag| flag.load(Ordering::Relaxed))
+    {
+        return Err(AppError::Extract("任务已取消".into()));
+    }
     fs::write(&temp_filepath, content.as_bytes())?;
-    let final_img_dir = Path::new(output_dir).join(&img_dir_name);
-    if img_dir.exists() {
-        fs::rename(&img_dir, &final_img_dir)?;
-    }
-    let final_tables_dir = Path::new(output_dir).join(&tables_dir_name);
-    if tables_dir.exists() {
-        fs::rename(&tables_dir, &final_tables_dir)?;
-    }
-    if let Err(error) = fs::rename(&temp_filepath, &filepath) {
-        if final_img_dir.exists() {
-            let _ = fs::remove_dir_all(&final_img_dir);
+    let output = Path::new(output_dir);
+    let mut moved = Vec::new();
+    let mut commit = || -> std::io::Result<()> {
+        for name in [
+            &img_dir_name,
+            &tables_dir_name,
+            &video_dir_name,
+            &audio_dir_name,
+        ] {
+            let staged = temp_dir.path().join(name);
+            if staged.exists() {
+                let target = output.join(name);
+                fs::rename(&staged, &target)?;
+                moved.push((target, staged));
+            }
         }
-        if final_tables_dir.exists() {
-            let _ = fs::remove_dir_all(&final_tables_dir);
+        fs::rename(&temp_filepath, &filepath)
+    };
+    if let Err(error) = commit() {
+        for (target, staged) in moved {
+            let _ = fs::rename(target, staged);
         }
         return Err(error.into());
     }
 
-    // 判断提取状态：内嵌表格没导出来，正文就是缺内容的，同样算"部分成功"
-    let status = if images_failed == 0 && embedded_failed == 0 {
+    let media_paths = |dir: &str, files: &[String]| {
+        files
+            .iter()
+            .map(|file| output.join(dir).join(file).to_string_lossy().into_owned())
+            .collect()
+    };
+    let base_media = embedded_ctx.base_media.into_inner();
+    let mut video_paths: Vec<String> = media_paths(&video_dir_name, &media.videos);
+    let mut audio_paths: Vec<String> = media_paths(&audio_dir_name, &media.audio);
+    video_paths.append(&mut media_paths(&tables_dir_name, &base_media.videos));
+    audio_paths.append(&mut media_paths(&tables_dir_name, &base_media.audio));
+    let status = if images_failed == 0 && embedded_failed == 0 && media_failed == 0 {
         ExtractStatus::Success
     } else {
         ExtractStatus::Partial
@@ -461,6 +494,8 @@ fn extract_doc_with_title_controlled(
         image_count,
         images_downloaded,
         images_failed,
+        video_paths,
+        audio_paths,
         filepath: filepath.to_string_lossy().to_string(),
         status,
         errors,
@@ -468,8 +503,7 @@ fn extract_doc_with_title_controlled(
 }
 
 fn unique_markdown_filename(output_dir: &Path, title: &str) -> String {
-    // 与文档同名的 `_images` / `_tables` 资源目录同样算"已占用"：否则同名文档
-    // 第二次导出时会把这些资源目录当成自己新建的，导致图片/内嵌表格互相覆盖。
+    // 同名资源目录也算占用，避免第二次导出覆盖已有文件。
     let taken = |filename: &str| {
         output_dir.join(filename).exists()
             || output_dir
@@ -478,6 +512,8 @@ fn unique_markdown_filename(output_dir: &Path, title: &str) -> String {
             || output_dir
                 .join(markdown::tables_dir_name(filename))
                 .exists()
+            || output_dir.join(Kind::Video.dir_name(filename)).exists()
+            || output_dir.join(Kind::Audio.dir_name(filename)).exists()
     };
     let filename = format!("{}.md", title);
     if !taken(&filename) {
@@ -587,6 +623,8 @@ struct RefOutcome {
 /// 内嵌对象抽取所需的上下文（避免一长串参数）
 struct EmbeddedContext<'a> {
     wiki_url: &'a str,
+    settings: &'a Settings,
+    base_media: std::cell::RefCell<media::LocalMedia>,
     /// 内嵌表格产物目录（`{文档名}_tables`，落在临时目录里，最后统一提交）
     tables_dir: &'a Path,
     tables_dir_name: &'a str,
@@ -1772,6 +1810,29 @@ fn render_embedded_bitable(
                     ctx.tables_dir_name
                 ));
                 exported = true;
+                match media::base::export(token, table_id, &target, ctx.settings, ctx.cancelled) {
+                    Ok(assets) => {
+                        for path in assets.videos.iter().chain(&assets.audio) {
+                            let link = media::link_path(&format!("{}/{path}", ctx.tables_dir_name));
+                            let filename = path
+                                .rsplit('/')
+                                .next()
+                                .unwrap_or(path)
+                                .replace('[', "\\[")
+                                .replace(']', "\\]");
+                            parts.push(format!("  - [{filename}]({link})"));
+                        }
+                        let mut saved = ctx.base_media.borrow_mut();
+                        saved.videos.extend(assets.videos);
+                        saved.audio.extend(assets.audio);
+                        failed |= !assets.errors.is_empty();
+                        errors.extend(assets.errors);
+                    }
+                    Err(error) => {
+                        failed = true;
+                        errors.push(format!("内嵌多维表格「{name}」附件下载失败：{error}"));
+                    }
+                }
             }
             Err(error) => {
                 failed = true;
@@ -1789,6 +1850,57 @@ fn render_embedded_bitable(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "本地构造 base_refer 标签，使用真实飞书测试表和下载接口"]
+    fn live_embedded_table_media() {
+        let token = std::env::var("LR_BASE_TOKEN").unwrap();
+        let tmp = tempfile::tempdir().unwrap();
+        let tables = tmp.path().join("测试_tables");
+        let settings = Settings::default();
+        let ctx = EmbeddedContext {
+            wiki_url: "https://feishu.cn/wiki/sample",
+            settings: &settings,
+            base_media: Default::default(),
+            tables_dir: &tables,
+            tables_dir_name: "测试_tables",
+            img_dir: tmp.path(),
+            img_dir_name: "测试_images",
+            download_images: false,
+            mode: lark::SheetExportMode::Official,
+            cancelled: None,
+            fetch: None,
+        };
+        let body = format!(r#"<base_refer token="{token}"></base_refer>"#);
+        let out = extract_embedded_objects(&body, &ctx);
+        assert_eq!(out.failed, 0);
+        let assets = ctx.base_media.into_inner();
+        assert_eq!((assets.videos.len(), assets.audio.len()), (1, 1));
+        for (path, manifest) in [
+            (
+                &assets.videos[0],
+                include_str!("../../docs/e2e-fixtures/video-live.json"),
+            ),
+            (
+                &assets.audio[0],
+                include_str!("../../docs/e2e-fixtures/audio-live.json"),
+            ),
+        ] {
+            use sha2::{Digest, Sha256};
+            let hash = format!("{:x}", Sha256::digest(fs::read(tables.join(path)).unwrap()));
+            let original: serde_json::Value = serde_json::from_str(manifest).unwrap();
+            assert_eq!(hash, original[1]["sha256"]);
+            assert!(out.content.contains(&format!("](测试_tables/{path})")));
+        }
+    }
+
+    #[test]
+    fn media_folders_reserve_document_names() {
+        let tmp = tempfile::tempdir().unwrap();
+        fs::create_dir(tmp.path().join("会议_videos")).unwrap();
+        fs::create_dir(tmp.path().join("会议 (2)_audio")).unwrap();
+        assert_eq!(unique_markdown_filename(tmp.path(), "会议"), "会议 (3).md");
+    }
 
     #[test]
     fn test_scan_code_finds_mermaid_and_plantuml_fences() {

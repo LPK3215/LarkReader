@@ -300,7 +300,7 @@ fn run_lark_in(
             let json_str = extract_json(text);
             if let Ok(resp) = serde_json::from_str::<LarkResponse>(json_str) {
                 if !resp.ok {
-                    let err_msg = format_lark_error(&resp.error, resp.code);
+                    let err_msg = format_lark_error(&resp.error, resp.code, args);
                     return Err(AppError::LarkCliResponse(err_msg));
                 }
             }
@@ -318,7 +318,7 @@ fn run_lark_in(
     let json_str = extract_json(&raw.stdout);
     if let Ok(resp) = serde_json::from_str::<LarkResponse>(json_str) {
         if !resp.ok {
-            let err_msg = format_lark_error(&resp.error, resp.code);
+            let err_msg = format_lark_error(&resp.error, resp.code, args);
             return Err(AppError::LarkCliResponse(err_msg));
         }
     }
@@ -394,9 +394,22 @@ fn is_retryable_cli_error(error: &AppError) -> bool {
 }
 
 /// 将 lark-cli 错误转换为用户友好的中文提示
-fn format_lark_error(error: &Option<serde_json::Value>, code: Option<i32>) -> String {
+fn format_lark_error(
+    error: &Option<serde_json::Value>,
+    code: Option<i32>,
+    args: &[&str],
+) -> String {
+    let media = args.starts_with(&["docs", "+media-download"]);
+    let translate = |msg: &str| {
+        if media && (msg.contains("permission") || msg.contains("403") || msg.contains("forbidden"))
+        {
+            "飞书拒绝下载音视频原件，请确认账号有下载权限，且应用已获授权 docs:document.media:download。".to_string()
+        } else {
+            translate_error_message(msg)
+        }
+    };
     match error {
-        Some(serde_json::Value::String(s)) => translate_error_message(s),
+        Some(serde_json::Value::String(s)) => translate(s),
         Some(serde_json::Value::Object(obj)) => {
             let error_type = obj.get("type").and_then(|v| v.as_str()).unwrap_or("");
             let subtype = obj.get("subtype").and_then(|v| v.as_str()).unwrap_or("");
@@ -413,7 +426,7 @@ fn format_lark_error(error: &Option<serde_json::Value>, code: Option<i32>) -> St
                 ("not_found", _) => "文档不存在或链接无效，请检查链接是否正确。".to_string(),
                 _ => {
                     if !message.is_empty() {
-                        translate_error_message(message)
+                        translate(message)
                     } else if let Some(c) = code {
                         format!("操作失败，错误码：{}", c)
                     } else {
@@ -1176,10 +1189,50 @@ pub fn docs_media_preview_controlled(
     output_path: &str,
     cancelled: Option<&AtomicBool>,
 ) -> AppResult<String> {
+    docs_media_request(
+        "+media-preview",
+        token,
+        output_path,
+        write_dir_of(output_path).as_deref(),
+        Duration::from_secs(120),
+        cancelled,
+    )?
+    .saved_path
+    .ok_or_else(|| AppError::LarkCliResponse("media-preview 返回中缺少 saved_path".to_string()))
+}
+
+/// 获取文档内嵌素材的原始字节。CLI 直接流式写入暂存文件，音视频不经过 stdout。
+pub(crate) fn docs_av_download(
+    token: &str,
+    target: &Path,
+    cancelled: Option<&AtomicBool>,
+) -> AppResult<crate::models::MediaPreviewData> {
+    let filename = target
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or_else(|| AppError::InvalidInput("无效的音视频暂存路径".into()))?;
+    docs_media_request(
+        "+media-download",
+        token,
+        filename,
+        target.parent(),
+        Duration::from_secs(1800),
+        cancelled,
+    )
+}
+
+fn docs_media_request(
+    command: &str,
+    token: &str,
+    output_path: &str,
+    cwd: Option<&Path>,
+    timeout: Duration,
+    cancelled: Option<&AtomicBool>,
+) -> AppResult<crate::models::MediaPreviewData> {
     let stdout = run_lark_in(
         &[
             "docs",
-            "+media-preview",
+            command,
             "--token",
             token,
             "--output",
@@ -1187,9 +1240,9 @@ pub fn docs_media_preview_controlled(
             "--as",
             "user",
         ],
-        Duration::from_secs(120),
+        timeout,
         cancelled,
-        write_dir_of(output_path).as_deref(),
+        cwd,
     )?;
     let resp: LarkResponse = serde_json::from_str(extract_json(&stdout))
         .map_err(|e| AppError::JsonParse(e.to_string()))?;
@@ -1197,12 +1250,7 @@ pub fn docs_media_preview_controlled(
         .data
         .ok_or_else(|| AppError::LarkCliResponse("响应中缺少 data 字段".to_string()))?;
 
-    let media_data: crate::models::MediaPreviewData =
-        serde_json::from_value(data).map_err(|e| AppError::JsonParse(e.to_string()))?;
-
-    media_data
-        .saved_path
-        .ok_or_else(|| AppError::LarkCliResponse("media-preview 返回中缺少 saved_path".to_string()))
+    serde_json::from_value(data).map_err(|e| AppError::JsonParse(e.to_string()))
 }
 
 pub fn sheets_export(url: &str, output_path: &str) -> AppResult<String> {
@@ -1745,12 +1793,76 @@ fn strip_row_annotations(text: &str) -> String {
         .join("\n")
 }
 
-/// 执行 `lark-cli drive +preview --file-token <token> --type source_file --output <path> --as user`
+/// 云盘直链不一定属于知识库，直接查源文件标题。
+pub(crate) fn drive_title(token: &str, doc_type: &str) -> AppResult<String> {
+    let body =
+        serde_json::json!({"request_docs":[{"doc_token":token, "doc_type":doc_type}]}).to_string();
+    let data = run_lark_get_data(&[
+        "drive",
+        "metas",
+        "batch_query",
+        "--data",
+        &body,
+        "--as",
+        "user",
+    ])?;
+    data["metas"][0]["title"]
+        .as_str()
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+        .ok_or_else(|| AppError::LarkCliResponse("无法读取云盘文件名，请确认链接和访问权限".into()))
+}
+
+/// 使用源文件类型，避免把压缩预览或封面当成原件。
+pub(crate) fn drive_source(
+    token: &str,
+    target: &Path,
+    cancelled: Option<&AtomicBool>,
+) -> AppResult<crate::models::MediaPreviewData> {
+    let name = target
+        .file_name()
+        .and_then(|s| s.to_str())
+        .ok_or_else(|| AppError::InvalidInput("文件名无效".into()))?;
+    let stdout = run_lark_in(
+        &[
+            "drive",
+            "+preview",
+            "--file-token",
+            token,
+            "--type",
+            "source_file",
+            "--output",
+            name,
+            "--as",
+            "user",
+        ],
+        Duration::from_secs(1800),
+        cancelled,
+        target.parent(),
+    )?;
+    let resp: LarkResponse = serde_json::from_str(extract_json(&stdout))
+        .map_err(|e| AppError::JsonParse(e.to_string()))?;
+    let data = resp
+        .data
+        .ok_or_else(|| AppError::LarkCliResponse("响应中缺少 data 字段".into()))?;
+    if data["selected_type"]
+        .as_str()
+        .is_some_and(|t| t != "source_file")
+    {
+        return Err(AppError::Extract("云盘未返回原文件".into()));
+    }
+    let info: crate::models::MediaPreviewData =
+        serde_json::from_value(data).map_err(|e| AppError::JsonParse(e.to_string()))?;
+    let len = std::fs::metadata(target)?.len();
+    if info.size_bytes.is_some_and(|expected| expected != len) {
+        return Err(AppError::Extract("云盘原件下载不完整".into()));
+    }
+    Ok(info)
+}
+
+/// 下载挂载在知识库上的独立云盘文件。
 ///
 /// 用于下载挂载在 Wiki 上的普通文件附件（zip/pdf 等，obj_type=file）。
-/// 注意不能用 `drive +download`：它对非可导出类型报
-/// “current identity does not have export permission for this Drive file”，
-/// 需改用 `+preview --type source_file` 直接取原文件。
 /// 返回本地保存路径。
 pub fn drive_file_preview(token: &str, output_path: &str) -> AppResult<String> {
     drive_file_preview_controlled(token, output_path, None)
@@ -1761,34 +1873,30 @@ pub fn drive_file_preview_controlled(
     output_path: &str,
     cancelled: Option<&AtomicBool>,
 ) -> AppResult<String> {
-    let stdout = run_lark_in(
-        &[
-            "drive",
-            "+preview",
-            "--file-token",
-            token,
-            "--type",
-            "source_file",
-            "--output",
-            output_path,
-            "--as",
-            "user",
-        ],
-        Duration::from_secs(300),
-        cancelled,
-        write_dir_of(output_path).as_deref(),
-    )?;
-    let resp: LarkResponse = serde_json::from_str(extract_json(&stdout))
-        .map_err(|e| AppError::JsonParse(e.to_string()))?;
-    let data = resp
-        .data
-        .ok_or_else(|| AppError::LarkCliResponse("响应中缺少 data 字段".to_string()))?;
-    Ok(data
-        .get("output_path")
-        .or_else(|| data.get("saved_path"))
-        .and_then(|value| value.as_str())
-        .unwrap_or(output_path)
-        .to_string())
+    let requested = Path::new(output_path);
+    let parent = requested
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let tmp = tempfile::Builder::new()
+        .prefix(".larkreader-")
+        .tempdir_in(parent)?;
+    let part = tmp.path().join("source.part");
+    let info = drive_source(token, &part, cancelled)?;
+    if cancelled.is_some_and(|c| c.load(std::sync::atomic::Ordering::Relaxed)) {
+        return Err(AppError::Extract("任务已取消".into()));
+    }
+    let name = requested
+        .file_name()
+        .and_then(|s| s.to_str())
+        .ok_or_else(|| AppError::InvalidInput("文件名无效".into()))?;
+    let name = crate::media::standalone_filename(name, &part, info.content_type.as_deref())?;
+    let target = parent.join(name);
+    if target.exists() {
+        return Err(AppError::Extract("独立文件已存在，未覆盖".into()));
+    }
+    std::fs::rename(part, &target)?;
+    Ok(target.to_string_lossy().into_owned())
 }
 
 pub fn base_table_list(base_token: &str) -> AppResult<serde_json::Value> {
@@ -1815,6 +1923,54 @@ pub fn base_table_list_controlled(
         .map_err(|e| AppError::JsonParse(e.to_string()))?;
     resp.data
         .ok_or_else(|| AppError::LarkCliResponse("响应中缺少 data 字段".to_string()))
+}
+
+pub(crate) fn base_attachment(
+    base: &str,
+    table: &str,
+    record: &str,
+    token: &str,
+    target: &Path,
+    cancelled: Option<&AtomicBool>,
+) -> AppResult<crate::models::MediaPreviewData> {
+    let name = target
+        .file_name()
+        .and_then(|s| s.to_str())
+        .ok_or_else(|| AppError::InvalidInput("附件名无效".into()))?;
+    let stdout = run_lark_in(
+        &[
+            "base",
+            "+record-download-attachment",
+            "--base-token",
+            base,
+            "--table-id",
+            table,
+            "--record-id",
+            record,
+            "--file-token",
+            token,
+            "--output",
+            name,
+            "--as",
+            "user",
+            "--format",
+            "json",
+        ],
+        Duration::from_secs(1800),
+        cancelled,
+        target.parent(),
+    )?;
+    let resp: LarkResponse = serde_json::from_str(extract_json(&stdout))
+        .map_err(|e| AppError::JsonParse(e.to_string()))?;
+    let data = resp
+        .data
+        .ok_or_else(|| AppError::LarkCliResponse("缺少表格附件下载结果".into()))?;
+    let file = &data["attachments"][0];
+    Ok(crate::models::MediaPreviewData {
+        saved_path: None,
+        content_type: file["content_type"].as_str().map(str::to_owned),
+        size_bytes: file["size_bytes"].as_u64(),
+    })
 }
 
 pub fn base_records_export(
@@ -2099,6 +2255,18 @@ mod scope_tests {
             .split_whitespace()
             .map(str::to_string)
             .collect()
+    }
+
+    #[test]
+    fn media_permission_error_preserves_scope_hints() {
+        let error = serde_json::json!({
+            "message": "current identity does not have export permission for this document media",
+            "missing_scopes": ["docs:document.media:download"],
+            "log_id": "testid"
+        });
+        let message = super::format_lark_error(&Some(error), None, &["docs", "+media-download"]);
+        assert!(message.contains("音视频原件") && message.contains("testid"));
+        assert!(message.contains("docs:document.media:download") && !message.contains("表格"));
     }
 
     #[test]

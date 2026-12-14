@@ -67,6 +67,21 @@ pub enum ScanMode {
     FullSpace,
 }
 
+fn direct_object(input: &str) -> Option<(String, String)> {
+    let url = reqwest::Url::parse(input.trim()).ok()?;
+    let host = url.host_str()?;
+    if url.scheme() != "https" || (host != "feishu.cn" && !host.ends_with(".feishu.cn")) {
+        return None;
+    }
+    let (kind, token) = url.path().trim_matches('/').split_once('/')?;
+    (matches!(kind, "file" | "docx")
+        && !token.is_empty()
+        && token
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_')))
+    .then(|| (kind.to_string(), token.to_string()))
+}
+
 /// 获取 Wiki 节点树（Auto 模式，只导出传入节点及其子树）
 ///
 /// 流程：
@@ -93,8 +108,33 @@ pub fn get_wiki_tree_with_mode(wiki_url: &str, mode: ScanMode) -> AppResult<Wiki
         ));
     }
 
-    // 获取根节点信息
-    let root_info = lark::wiki_node_get(&node_token)?;
+    // /file/ 和 /docx/ 里的标识是对象 token，直接作为 wiki 节点查询会报 not found。
+    let direct = direct_object(wiki_url);
+    if let Some((kind, token)) = &direct {
+        if kind == "file" || mode == ScanMode::Auto {
+            let title = lark::drive_title(token, kind)?;
+            return Ok(WikiNode {
+                node_token: if kind == "file" {
+                    token.clone()
+                } else {
+                    wiki_url.trim().to_string()
+                },
+                title,
+                obj_type: WikiNodeType::from_api_value(kind),
+                obj_token: Some(token.clone()),
+                position: 0,
+                depth: 0,
+                has_child: false,
+                children: vec![],
+            });
+        }
+    }
+    let root_info = lark::wiki_node_get(if direct.is_some() {
+        wiki_url.trim()
+    } else {
+        &node_token
+    })?;
+    let node_token = root_info.node_token.clone().unwrap_or(node_token);
 
     let space_id = root_info
         .space_id
@@ -582,7 +622,7 @@ pub async fn extract_wiki_tree_controlled(
                 .map(|saved| vec![saved])
             }
             WikiNodeType::Bitable => {
-                export_bitable(node, &wiki_dir.join(&safe), cancelled.as_deref())
+                export_bitable(node, &wiki_dir.join(&safe), settings, cancelled.as_deref())
             }
             WikiNodeType::File => {
                 // 挂载在 Wiki 上的普通文件（zip/pdf/…）：用 Drive 预览接口取原文件。
@@ -703,17 +743,23 @@ pub async fn extract_wiki_tree_controlled(
     let completed_count =
         results.len() + failures.len() + exports.len() + export_failures.len() + skipped.len();
     let mut items = Vec::with_capacity(completed_count);
-    items.extend(results.iter().map(|result| ExportItemResult {
-        title: result.title.clone(),
-        node_token: None,
-        obj_type: WikiNodeType::Doc,
-        status: match result.status {
-            ExtractStatus::Success => ExportItemStatus::Success,
-            ExtractStatus::Partial => ExportItemStatus::Partial,
-            ExtractStatus::Failed => ExportItemStatus::Failed,
-        },
-        paths: vec![result.filepath.clone()],
-        message: (!result.errors.is_empty()).then(|| result.errors.join("; ")),
+    items.extend(results.iter().map(|result| {
+        ExportItemResult {
+            title: result.title.clone(),
+            node_token: None,
+            obj_type: WikiNodeType::Doc,
+            status: match result.status {
+                ExtractStatus::Success => ExportItemStatus::Success,
+                ExtractStatus::Partial => ExportItemStatus::Partial,
+                ExtractStatus::Failed => ExportItemStatus::Failed,
+            },
+            paths: std::iter::once(&result.filepath)
+                .chain(&result.video_paths)
+                .chain(&result.audio_paths)
+                .cloned()
+                .collect(),
+            message: (!result.errors.is_empty()).then(|| result.errors.join("; ")),
+        }
     }));
     items.extend(failures.iter().map(|failure| ExportItemResult {
         title: failure.title.clone(),
@@ -855,6 +901,7 @@ fn collect_special_recursive<'a>(
 fn export_bitable(
     node: &WikiNode,
     output_dir: &Path,
+    settings: &Settings,
     cancelled: Option<&AtomicBool>,
 ) -> AppResult<Vec<String>> {
     let base_token = node.obj_token.as_deref().unwrap_or(&node.node_token);
@@ -866,6 +913,7 @@ fn export_bitable(
         .or_else(|| data.get("tables"))
         .and_then(|v| v.as_array())
         .ok_or_else(|| AppError::LarkCliResponse("无法解析多维表格的数据表列表".to_string()))?;
+    let mut media_errors = Vec::new();
     for (index, table) in tables.iter().enumerate() {
         let id = table
             .get("table_id")
@@ -877,6 +925,21 @@ fn export_bitable(
         let path = output_dir.join(filename);
         lark::base_records_export_controlled(base_token, id, &path.to_string_lossy(), cancelled)?;
         paths.push(path.to_string_lossy().to_string());
+        let media = crate::media::base::export(base_token, id, &path, settings, cancelled)?;
+        paths.extend(
+            media
+                .videos
+                .iter()
+                .chain(&media.audio)
+                .map(|p| output_dir.join(p).to_string_lossy().into_owned()),
+        );
+        media_errors.extend(media.errors);
+    }
+    if !media_errors.is_empty() {
+        return Err(AppError::Extract(format!(
+            "已保存表格记录，部分附件失败。{}",
+            media_errors.join("；")
+        )));
     }
     Ok(paths)
 }

@@ -86,6 +86,7 @@ const singleNodeScan = computed(() => {
     !task.running &&
     task.scanMode === "auto" &&
     !!t &&
+    !/\/(file|docx)\//i.test(task.wikiUrl) &&
     t.children.length === 0
   );
 });
@@ -179,14 +180,14 @@ function openResultDir() {
         <span class="lr-work__emptylogo"><AppIcon name="link" :size="22" /></span>
         <h2 class="lr-work__emptytitle">导出飞书知识库</h2>
         <p class="lr-work__emptydesc">
-          粘贴链接，勾选节点，一键导出
+          粘贴飞书知识库、文档或云盘文件链接，勾选后导出
         </p>
 
         <div class="lr-work__emptyform">
           <input
             v-model="inputUrl"
             class="lr-input"
-            placeholder="https://xxx.feishu.cn/wiki/..."
+            placeholder="支持 /wiki/、/docx/ 和 /file/ 链接"
             :disabled="task.scanning"
             autofocus
             autocomplete="off"
@@ -398,6 +399,14 @@ function openResultDir() {
                 <label class="lr-work__switch">
                   <input v-model="settings.settings.download_images" type="checkbox" />
                   <span>下载文档中的图片</span>
+                </label>
+                <label class="lr-work__switch" title="保存飞书文档中的原视频，大文件可能需要较长时间">
+                  <input v-model="settings.settings.download_videos" type="checkbox" />
+                  <span>下载文档中的原视频</span>
+                </label>
+                <label class="lr-work__switch" title="保存飞书文档中的录音、音乐等原始音频文件">
+                  <input v-model="settings.settings.download_audio" type="checkbox" />
+                  <span>下载文档中的原音频</span>
                 </label>
                 <label class="lr-work__switch" title="只写算好的值（无公式/样式），适合喂给脚本或其他系统">
                   <input v-model="settings.settings.export_pure_data" type="checkbox" />

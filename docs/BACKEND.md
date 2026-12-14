@@ -29,7 +29,10 @@ LarkReader 是基于 Tauri 2 和 Rust 的飞书文档**导出与本地阅读**�
 - 相同图片 URL 去重下载。
 - 图片下载并发数由 `Settings.concurrency` 控制，范围为 1–32。
 - 图片失败会生成部分成功结果，不会错误报告为完全成功。
-- 可通过 `Settings.download_images` 关闭图片下载（仅保留 Markdown 文本）。
+- 可通过 `Settings.download_images` 关闭图片下载。视频和音频由 `Settings.download_videos`、`Settings.download_audio` 分别控制，默认开启，兼容旧配置。
+- 内嵌音视频在表格转换前处理。按 MIME 或文件扩展名识别卡片与行内附件，按文档内的文件 token 去重，通过 `docs +media-download --as user` 串行下载原件。只将校验通过的文件移入 `<文档名>_videos/` 或 `<文档名>_audio/`，正文写相对链接。失败时保留音视频名称，文档标记为部分成功。
+- 飞书可能给 MPEG-TS 和 TypeScript 附件返回相同的文本 MIME。下载开启时，先将类型不明的 `.ts` 暂存并检查连续五个传输包的包头。通过检查才写入视频目录，否则保留原附件标签。下载关闭时不请求文件，类型不明的 `.ts` 也保留原标签。
+- `ExtractResult.video_paths` 和 `ExtractResult.audio_paths` 分别记录成功落盘的视频、音频路径，合并到对应文档的 `items[].paths`，第一项仍为 Markdown 文件。扫描阶段只统计节点。
 - 文档先写入临时位置，成功后再提交到正式目录。
 - 同名文件自动使用 `(2)`、`(3)` 等后缀，避免覆盖。
 - 文件名兼容 Windows 非法字符、保留名称和超长 Unicode 标题。
@@ -62,12 +65,14 @@ LarkReader 是基于 Tauri 2 和 Rust 的飞书文档**导出与本地阅读**�
 - 选择判断使用预计算集合，避免重复遍历造成 O(n²) 查询。
 - 设有循环、最大深度 64 层和最多 10,000 节点保护。
 - 导出根目录使用原子创建，同名知识库不会互相覆盖。
-- Doc 导出为 Markdown 和本地图片。
+- Doc 导出为 Markdown 和本地图片、视频、音频等资源。
 - Sheet 导出为 XLSX。
 - Bitable 的每张数据表导出为 NDJSON，并随 lark-cli 生成同表名的 `.manifest.json` 元数据（base_token/table_id/rev/记录统计等）。
 - 画板节点（`board` / `whiteboard` 类型）导出为预览图（JPG/PNG）+ 源码文件（`.mmd`/`.puml`）
 并落入所属目录，任务阶段单独显示「导出画板」；源码导出失败时报错提示重试（预览图已保存）。
-- 挂载在 Wiki 页面上的普通文件（`file` 节点，如 zip/pdf/docx 等附件）按原始字节下载，文件名 = 位置前缀 + 原标题（保留原扩展名），字节数与上传一致。
+- 独立文件节点和云盘 `/file/` 直链使用 `drive +preview --type source_file`，下载到临时目录并校验长度。直链用 `drive metas batch_query` 查询标题。文档中的文件引用和有音视频文件名的知识库文件链接也使用源文件下载。
+- 文件头用于识别部分无后缀、通用后缀和后缀错误的媒体。只调整本地文件名，不转码。共享容器和未识别的格式可能仍需参考原始名称或 MIME。
+- 多维表格记录导出后，按 manifest 的附件列解析 NDJSON，逐个调用 `base +record-download-attachment`。按行号和序号保存音视频，不改写记录。没有开启音视频下载时不扫描记录。
 - 不支持的节点、文档失败、特殊资源失败分别报告。
 - 返回统一 `items` 列表，同时保留文档结果、特殊导出、失败和跳过分类。
 
@@ -101,7 +106,7 @@ LarkReader 是基于 Tauri 2 和 Rust 的飞书文档**导出与本地阅读**�
 - 配置损坏时备份原文件、恢复默认设置并通过状态接口返回警告。
 - 默认输出目录优先使用 Documents，其次为用户目录、当前目录和系统临时目录，不生成空路径。
 - 外部命令同时读取 stdout/stderr，避免大输出管道死锁。
-- 快速检查超时 15 秒，普通操作 120 秒，文件附件下载 300 秒，交互登录/配置 600 秒。
+- 快速检查超时 15 秒，普通操作 120 秒，独立文件和音视频原件每个 1800 秒，交互登录/配置 600 秒。
 - 临时网络或命令故障最多重试三次，采用 1 秒、2 秒退避；永久性错误不盲目重试。
 - 写类命令（media-preview/workbook-export/record-list/drive-preview）受 lark-cli 1.0.93 输出路径白名单约束，统一通过“把子进程 cwd 设为输出目录所在目录”的方式写入任意用户目录。
 - **布尔 flag 必须写成 `--flag=false`**：lark-cli 把 `--flag false` 解析成「布尔 flag + 位置参数」，直接报 `positional arguments are not supported`。`+csv-get --include-row-prefix` 踩过一次，后果是整条"读单元格"降级路径全挂；且关掉前缀后 CLI 会给每行留一个空格，空行被写成 `" "`。现用默认前缀 + `strip_row_annotations` 剥离。
@@ -143,6 +148,7 @@ LarkReader 是基于 Tauri 2 和 Rust 的飞书文档**导出与本地阅读**�
 | `read_reader_md` | `path` | `String` | 本地阅读：读取 .md 文本 |
 | `read_reader_text` | `path` | `String` | 本地阅读：读取文本类附件（txt/csv/json/xml/log 等白名单扩展名，8 MiB 上限） |
 | `read_reader_binary` | `path` | `ReaderBinary` | 本地阅读：读取二进制资源（data URL，16 MiB 上限） |
+| `open_reader_media` | `root`, `path` | — | 校验真实路径位于阅读目录内且为音视频文件，交由系统播放器打开 |
 | `find_first_reader_doc` | `path` | `Option<String>` | 本地阅读：在目录树中查找第一篇 Markdown 文档（用于「历史 → 应用内阅读」自动定位） |
 
 > **`config init --new`（创建/配置飞书自建应用）的调用分工**
@@ -198,6 +204,8 @@ LarkReader 是基于 Tauri 2 和 Rust 的飞书文档**导出与本地阅读**�
 | `env.rs` | Node/CLI/配置/登录检测与初始化 |
 | `lark.rs` | lark-cli 执行、超时、取消、重试、JSON 解析，以及写命令的 cwd 白名单约束 |
 | `extract.rs` | 单文档预览、导出、图片下载、事务提交和输出路径词法清理 |
+| `media/base.rs` | 多维表格记录中的音视频附件下载与按行命名 |
+| `media.rs` | 内嵌音视频识别、去重、大小校验和 Markdown 相对链接生成 |
 | `wiki.rs` | Wiki 遍历、选择、目录映射与批量导出（Doc/Sheet/Bitable/File 分流） |
 | `markdown.rs` | 图片解析、URL 替换和安全文件名 |
 | `reader.rs` | 本地阅读：目录导航、md 文本读取、文本类附件预览、二进制资源 data URL、查找首篇文档（纯本地，不依赖登录/网络） |

@@ -481,7 +481,7 @@ pub fn find_rich_refs(content: &str) -> Vec<RichRef> {
 ///
 /// 用于把"正文示例"和"真实内嵌块"区分开：代码块里写 `<sheet token="…"/>` 是在
 /// 讲解格式，不是文档真的嵌了一张表。
-fn fenced_code_ranges(content: &str) -> Vec<(usize, usize)> {
+pub(crate) fn fenced_code_ranges(content: &str) -> Vec<(usize, usize)> {
     let mut ranges: Vec<(usize, usize)> = Vec::new();
     let mut open: Option<usize> = None;
     let mut fence = String::new();

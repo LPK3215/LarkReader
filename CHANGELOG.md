@@ -3,6 +3,19 @@
 本文件记录 LarkReader 的用户可感知变更。版本号语义遵循 [SemVer](https://semver.org/lang/zh-CN/)；
 每次发版由 `npm run release -- <版本>` 触发，详细发布流程见 [docs/release-and-update.md](docs/release-and-update.md)。
 
+## [0.5.0] - 2026-12-14
+
+### 新增
+
+- 文档中的原视频和音频默认随正文导出，可在工作台和设置中分别关闭。正文链接指向本地原件，可通过系统播放器打开。
+- 可粘贴飞书云盘文件直链和文档直链。支持独立文件、文档预览卡片、行内附件、表格、分栏、高亮块、引用和列表里的音视频。
+- 多维表格附件字段中的音视频随记录导出，文件名包含导出行号。
+
+### 修复
+
+- 根据文件头识别部分无后缀、通用后缀和后缀错误的媒体。区分 MPEG-TS 传输流与同为 `.ts` 的 TypeScript 源码。
+- 对含空格、括号、井号和百分号的文件名生成可用的本地链接。保留同名的不同文件，同一文档内重复引用同一文件时复用下载结果。
+
 ## [0.4.0] - 2026-11-13
 
 ### 新增
@@ -218,3 +231,4 @@
 [0.2.3]: https://github.com/LPK3215/LarkReader/releases/tag/v0.2.3
 [0.3.0]: https://github.com/LPK3215/LarkReader/releases/tag/v0.3.0
 [0.4.0]: https://github.com/LPK3215/LarkReader/releases/tag/v0.4.0
+[0.5.0]: https://github.com/LPK3215/LarkReader/releases/tag/v0.5.0

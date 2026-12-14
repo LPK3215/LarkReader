@@ -21,6 +21,7 @@ import AppIcon from "../components/AppIcon.vue";
 import ReaderTree from "../components/ReaderTree.vue";
 import {
   findFirstReaderDoc,
+  openReaderMedia,
   readReaderBinary,
   readReaderMd,
   readReaderText,
@@ -28,7 +29,7 @@ import {
 import { useTaskStore } from "../stores/task";
 import { useHistoryStore } from "../stores/history";
 import { openOutputDir } from "../api/settings";
-import { message } from "../composables/useMessage";
+import { errMsg, message } from "../composables/useMessage";
 
 const route = useRoute();
 const router = useRouter();
@@ -64,6 +65,26 @@ const textContent = ref("");
 
 /** 应用内可预览的扩展名分组（与后端 reader.rs 的白名单保持一致） */
 const IMAGE_EXTS = new Set(["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif", "ico"]);
+const VIDEO_EXTS = new Set([
+  "mp4", "mov", "m4v", "webm", "mkv", "avi", "flv", "wmv", "mpeg", "mpg",
+  "3gp", "3g2", "ogv", "m2ts", "mts", "vob", "rm", "rmvb", "video",
+]);
+const AUDIO_EXTS = new Set([
+  "mp3", "wav", "wave", "m4a", "aac", "flac", "ogg", "oga", "opus", "wma",
+  "aif", "aiff", "amr", "awb", "mka", "weba", "caf", "ac3", "m4b", "mp2", "audio",
+]);
+
+function isVideoPath(path: string): boolean {
+  const ext = extOf(path);
+  // 仅导出的视频目录把 .ts 当传输流，后端打开文件前还会校验包头。
+  return VIDEO_EXTS.has(ext) || (ext === "ts" && basename(dirname(path)).endsWith("_videos"));
+}
+function mediaLabel(path: string): string {
+  if (isVideoPath(path)) return basename(dirname(path)).endsWith("_audio") ? "音频" : "视频";
+  if (AUDIO_EXTS.has(extOf(path))) return "音频";
+  return "";
+}
+const currentMedia = computed(() => docPath.value ? mediaLabel(docPath.value) : "");
 const TEXT_EXTS = new Set([
   "txt", "csv", "tsv", "json", "ndjson", "xml", "log", "yaml", "yml", "toml",
   "html", "htm", "ini", "cfg", "conf", "sql", "sh", "bat", "ps1", "py", "js",
@@ -187,7 +208,7 @@ async function openDoc(path: string) {
       ? "pdf"
       : ext === "md" || ext === "markdown"
         ? "md"
-        : TEXT_EXTS.has(ext)
+        : TEXT_EXTS.has(ext) && !isVideoPath(path)
           ? "text"
           : "other";
   viewKind.value = kind;
@@ -225,10 +246,20 @@ async function openDoc(path: string) {
 /** 其他格式：交给系统默认程序打开 */
 async function openCurrentWithSystem() {
   if (!docPath.value) return;
+  if (currentMedia.value) return playMedia(docPath.value);
   try {
     await openPath(docPath.value);
   } catch (err) {
     message.warning(`用系统程序打开失败：${String(err)}`);
+  }
+}
+
+async function playMedia(path: string) {
+  if (!rootPath.value) return;
+  try {
+    await openReaderMedia(rootPath.value, path);
+  } catch (err) {
+    message.warning(`打开音视频失败：${errMsg(err)}`);
   }
 }
 
@@ -301,8 +332,7 @@ async function resolveLocalImages() {
   );
 }
 
-/** 阅读区链接点击：外部 http(s) 链接交给系统浏览器打开；
- *  本地相对链接一律阻止默认跳转（避免跑到 tauri:// 空白页）。 */
+/** 外站交给浏览器，导出的相对音视频链接交给系统播放器。 */
 function onContentClick(event: MouseEvent) {
   const target = (event.target as HTMLElement).closest("a");
   if (!target) return;
@@ -316,6 +346,21 @@ function onContentClick(event: MouseEvent) {
   }
   if (/^(data:|mailto:|asset:)/i.test(href)) return;
   event.preventDefault();
+  if (!docPath.value) return;
+  let relative: string;
+  try {
+    relative = decodeURIComponent(href);
+  } catch {
+    return;
+  }
+  const segments = relative.split("/");
+  if (/[\\:\0]/.test(relative) || segments.some((s) => !s || s === "." || s === "..")) return;
+  const [folder, child] = segments;
+  const stem = basename(docPath.value).replace(/\.md$/i, "");
+  const direct = segments.length === 2 && (folder === stem + "_videos" || folder === stem + "_audio");
+  const table = segments.length === 3 && folder === stem + "_tables" && /_(audio|videos)$/.test(child);
+  if (!direct && !table) return;
+  if (mediaLabel(relative)) void playMedia(joinPath(dirname(docPath.value), relative));
 }
 
 /** 在系统文件管理器里显示当前文档所在目录 */
@@ -505,10 +550,10 @@ function joinPath(dir: string, rel: string): string {
             <!-- 其他格式：交给系统默认程序 -->
             <div v-else class="lr-reader-other">
               <AppIcon name="paperclip" :size="28" />
-              <p class="lr-reader-other__hint">暂不支持预览</p>
+              <p class="lr-reader-other__hint">{{ currentMedia ? "使用系统播放器播放本地" + currentMedia : "暂不支持预览" }}</p>
               <button class="lr-btn lr-btn--secondary" @click="openCurrentWithSystem">
                 <AppIcon name="folder-open" :size="14" />
-                系统打开
+                {{ currentMedia ? "播放" + currentMedia : "系统打开" }}
               </button>
             </div>
           </template>

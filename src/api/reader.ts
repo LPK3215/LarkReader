@@ -33,6 +33,11 @@ export async function readReaderBinary(path: string): Promise<ReaderBinary> {
   return invoke<ReaderBinary>("read_reader_binary", { path });
 }
 
+/** 使用系统播放器打开阅读目录中的音视频。 */
+export async function openReaderMedia(root: string, path: string): Promise<void> {
+  return invoke<void>("open_reader_media", { root, path });
+}
+
 /** 在导出目录树里找第一篇 .md（任务历史「应用内阅读」自动打开用）。 */
 export async function findFirstReaderDoc(path: string): Promise<string | null> {
   return invoke<string | null>("find_first_reader_doc", { path });

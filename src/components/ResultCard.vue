@@ -46,6 +46,14 @@ const summary = computed(() => {
 
 const problemItems = computed(() => problemItemsOf(props.items));
 
+function countMedia(pattern: RegExp) {
+  return props.items.reduce((count, item) => count + (item.obj_type === "doc" || item.obj_type === "bitable"
+    ? item.paths.slice(1).filter((path) => pattern.test(path)).length
+    : 0), 0);
+}
+const videoCount = computed(() => countMedia(/_videos[/\\][^/\\]+$/));
+const audioCount = computed(() => countMedia(/_audio[/\\][^/\\]+$/));
+
 const showProblems = ref(false);
 </script>
 
@@ -72,6 +80,8 @@ const showProblems = ref(false);
 
     <div class="lr-result__stats">
       <span class="lr-badge lr-badge--success">成功 {{ summary.success }}</span>
+      <span v-if="videoCount" class="lr-badge">内嵌视频 {{ videoCount }} 个</span>
+      <span v-if="audioCount" class="lr-badge">内嵌音频 {{ audioCount }} 个</span>
       <span v-if="summary.partial" class="lr-badge lr-badge--warning">
         部分成功 {{ summary.partial }}
       </span>

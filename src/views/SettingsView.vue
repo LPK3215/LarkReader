@@ -186,7 +186,7 @@ onMounted(async () => {
             <span class="lr-settings__switchtext">
               下载文档中的图片
               <em class="lr-settings__hint">
-                关闭后只保留 Markdown 文本，图片仍保留原始链接
+                关闭后 Markdown 图片保留原始链接
               </em>
             </span>
           </label>
@@ -205,6 +205,26 @@ onMounted(async () => {
             />
             <span class="lr-field__hint">范围 1–32，网络较差时调低更稳</span>
           </div>
+
+          <label class="lr-settings__switch">
+            <input v-model="settings.settings.download_videos" type="checkbox" />
+            <span class="lr-settings__switchtext">
+              下载文档中的原视频
+              <em class="lr-settings__hint">
+                视频保存到文档旁的 _videos 文件夹。关闭后正文保留视频名称，独立的文件附件仍按选择下载。
+              </em>
+            </span>
+          </label>
+
+          <label class="lr-settings__switch">
+            <input v-model="settings.settings.download_audio" type="checkbox" />
+            <span class="lr-settings__switchtext">
+              下载文档中的原音频
+              <em class="lr-settings__hint">
+                录音、音乐等音频原件保存到文档旁的 _audio 文件夹。关闭后正文保留音频名称。
+              </em>
+            </span>
+          </label>
 
           <label class="lr-settings__switch">
             <input v-model="settings.settings.export_pure_data" type="checkbox" />
