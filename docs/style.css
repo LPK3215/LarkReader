@@ -497,6 +497,8 @@ pre { margin: 0; }
 }
 .use-case {
   position: relative;
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 32px 28px;
   border-radius: var(--r-lg);
   background: var(--bg-card);

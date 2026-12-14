@@ -38,11 +38,11 @@ C = {
 }
 
 DATA = {
-    "version": "0.4.0",
+    "version": "0.5.0",
     "license": "GPL-3.0",
     "cli": "1.0.93",
-    "commands": 31,
-    "unit_tests": 90,
+    "commands": 32,
+    "unit_tests": 101,
     "e2e_success": 40,
     "e2e_total": 40,
     "failed": 0,
@@ -122,12 +122,12 @@ def build() -> str:
     # ---------- 左侧主标题区 ----------
     p.append(rect(64, 84, 6, 66, "url(#accent)", rx=3))
     p.append(t(90, 140, "LarkReader", size=62, fill="#FFFFFF", weight="700"))
-    p.append(t(92, 178, "飞书文档 · 本地阅读与导出工具", size=23, fill="#C7D6E6", weight="500"))
+    p.append(t(92, 178, "飞书文档与知识库批量下载工具", size=23, fill="#C7D6E6", weight="500"))
     p.append(
         t(
             92,
             208,
-            "Tauri 2 + Rust + Vue 3 桌面应用 · 知识库递归导出 · 纯本地运行、数据不出机",
+            "整库或单篇下载 · 文档存为 Markdown，表格存为 Excel，音视频保留原件",
             size=14.5,
             fill=C["muted"],
         )
@@ -149,7 +149,7 @@ def build() -> str:
     # ---------- 右侧 E2E 数据面板 ----------
     px, py, pw, ph = 830, 36, 390, 248
     p.append(rect(px, py, pw, ph, C["panel"], rx=16, stroke=C["border"], sw=1))
-    p.append(t(px + 28, py + 38, "E2E 全量下载实测 · 2026-09-05", size=14, fill=C["muted"], weight="600"))
+    p.append(t(px + 28, py + 38, "示例知识库下载结果", size=14, fill=C["muted"], weight="600"))
 
     cw, gap = 160, 14
     x1, x2 = px + 28, px + 28 + cw + gap

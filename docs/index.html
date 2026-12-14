@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="LarkReader · 免费、安全的飞书知识库本地导出工具。桌面原生，导出内容离线可读，支持 Doc / Sheet / Bitable / File 多格式导出。">
+  <meta name="description" content="批量下载飞书知识库，也可单独下载文档、表格、视频、音频和附件。文档保存为 Markdown，表格保存为 Excel，音视频保留原文件。">
   <meta name="theme-color" content="#3370ff">
-  <meta property="og:title" content="LarkReader · 飞书知识库本地导出工具">
-  <meta property="og:description" content="把整个飞书 Wiki 一键备份成 Markdown + 图片，本地保留。免费、桌面原生、导出内容离线可读。">
+  <meta property="og:title" content="LarkReader · 飞书文档与知识库批量下载工具">
+  <meta property="og:description" content="批量下载飞书知识库，也可单独下载文档、表格、视频、音频和附件。文档保存为 Markdown，表格保存为 Excel，音视频保留原文件。">
   <meta property="og:type" content="website">
-  <title>LarkReader · 飞书知识库本地导出工具</title>
+  <title>LarkReader · 飞书文档与知识库批量下载工具</title>
 
   <link rel="icon" type="image/svg+xml" href="./assets/lark-reader.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -62,11 +62,11 @@
       </div>
       <h1 class="hero-title">
         飞书知识库，<br>
-        一键<span class="hl">本地阅读</span>
+        <span class="hl">批量下载</span>到电脑
       </h1>
       <p class="hero-sub">
-        把知识库或单篇文档备份成 Markdown，图片、视频和音频原件随正文保存。<br>
-        <strong>桌面原生 · 数据本地 · 不依赖云服务</strong>。
+        粘贴飞书链接，下载整个知识库、指定目录或单个文件。<br>
+        文档保存为 Markdown，表格保存为 Excel，视频和音频可下载原件。
       </p>
 
       <div class="hero-cta">
@@ -79,111 +79,110 @@
 
       <ul class="hero-chips" aria-label="产品关键词">
         <li><svg class="chip-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg> 桌面原生</li>
-        <li><svg class="chip-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> 数据不离本机</li>
-        <li><svg class="chip-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg> Doc / Sheet / Bitable / File 全类型</li>
+        <li><svg class="chip-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> 文件保存在本机</li>
+        <li><svg class="chip-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg> 音视频原件下载</li>
         <li><svg class="chip-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10"/></svg> 并发可控</li>
       </ul>
 
       <div class="hero-stats">
         <div class="stat">
           <div class="stat-num" data-count="0" data-target="143">0</div>
-          <div class="stat-label">真实飞书 Wiki 验证节点</div>
+          <div class="stat-label">实测知识库文档数</div>
         </div>
         <div class="stat">
           <div class="stat-num" data-count="0" data-target="40">0</div>
-          <div class="stat-label">E2E 用例 · 0 失败</div>
+          <div class="stat-label">示例库下载成功项</div>
         </div>
         <div class="stat">
-          <div class="stat-num" data-count="0" data-target="31">0</div>
-          <div class="stat-label">后端 IPC 命令</div>
+          <div class="stat-num" data-count="0" data-target="15">0</div>
+          <div class="stat-label">实测视频文件</div>
         </div>
         <div class="stat">
-          <div class="stat-num" data-count="0" data-target="100">0</div>
-          <div class="stat-suffix">%</div>
-          <div class="stat-label">本地保存率</div>
+          <div class="stat-num" data-count="0" data-target="11">0</div>
+          <div class="stat-label">实测音频文件</div>
         </div>
       </div>
     </div>
   </section>
 
   <!-- ============================================================
-       痛点 / 场景
+       下载内容
        ============================================================ -->
   <section class="section" id="scenes">
     <div class="container">
       <header class="section-head">
-        <span class="eyebrow">痛点 / 场景</span>
-        <h2>你为什么需要 LarkReader</h2>
-        <p>飞书很好，但长文档在线读起来累，也没法离线。把工作资料备份成通用格式、用自己习惯的方式阅读这件事，市面上没人替你做。</p>
+        <span class="eyebrow">下载内容</span>
+        <h2>可以下载什么？</h2>
+        <p>用自己的飞书账号授权，选中要保存的内容。下载需要联网，文件保存后可离线打开。</p>
       </header>
 
       <div class="scene-grid">
         <article class="scene-card">
           <div class="scene-ico scene-ico-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
-          <h3>数据自主 / 团队留档</h3>
-          <p>把整个知识库一键导出到本地，长期保留属于你自己的副本。团队成员更替、项目交接、内部知识沉淀，都能从容留存。</p>
+          <h3>整库或指定目录</h3>
+          <p>粘贴知识库链接，勾选全部或其中一个目录。下载后保留原来的目录层级和排列顺序。</p>
         </article>
         <article class="scene-card">
           <div class="scene-ico scene-ico-2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>
-          <h3>离线阅读 / 通勤</h3>
-          <p>把 Wiki 同步成本地 Markdown，地铁、飞机、客户现场都能看。结构、附件、链接全保留。</p>
+          <h3>单篇文档和图片</h3>
+          <p>文档保存为 Markdown，图片放在文档旁的文件夹里。用「本地阅读」打开，断网也能看。</p>
         </article>
         <article class="scene-card">
           <div class="scene-ico scene-ico-3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg></div>
-          <h3>多维表格做数据分析</h3>
-          <p>导出 Bitable / Sheet 为结构化 NDJSON / XLSX，可直接接入 Pandas / Excel / BI 工具。</p>
+          <h3>电子表格和多维表格</h3>
+          <p>电子表格保存为 Excel。多维表格按行导出为 NDJSON，附件字段的音视频按行号保存。</p>
         </article>
         <article class="scene-card">
           <div class="scene-ico scene-ico-4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg></div>
-          <h3>合规归档 / 审计</h3>
-          <p>金融、法律、医疗团队需要长期归档。LarkReader 生成的目录结构便于二次检索与脱敏。</p>
+          <h3>视频、音频和附件</h3>
+          <p>粘贴云盘文件链接，单独下载视频、录音或 PDF 等文件。文档里的音视频也能随正文下载，原件不转码。</p>
         </article>
       </div>
     </div>
   </section>
 
   <!-- ============================================================
-       使用场景（两段分述：日常使用不便 + 端到端真实案例）
+       链接选择与下载示例
        ============================================================ -->
   <section class="section section-alt" id="use-cases">
     <div class="container">
       <header class="section-head">
         <span class="eyebrow">使用场景</span>
-        <h2>一份知识库，两种角度</h2>
-        <p>先看日常使用的不便之处，再用真实下载产物证明 LarkReader 能解决到什么程度。</p>
+        <h2>下载前后，文件在哪里？</h2>
+        <p>以一个飞书测试知识库为例，看看如何选择范围，以及文件保存到电脑后的目录结构。</p>
       </header>
 
       <div class="use-cases-grid">
 
-        <!-- ① 日常使用不便 -->
+        <!-- ① 选择链接 -->
         <article class="use-case">
           <div class="use-case-tag">①</div>
-          <h3>日常使用不便的时候</h3>
-          <p>在浏览器里看飞书知识库，常常是这样的体验：</p>
+          <h3>在飞书里复制链接</h3>
+          <p>根据你想下载的内容选择链接。</p>
 
           <ul class="pain-list">
-            <li><strong>多 tab 来回切换</strong> · 一篇文档要开好几个页面才能看全</li>
-            <li><strong>加载受网络影响</strong> · 网速不稳、跨网访问、页面资源多时正文断断续续</li>
-            <li><strong>搜索 / 跳转能力弱</strong> · 浏览器只能搜标题，正文搜不到，跨文档跳转要手动搜</li>
-            <li><strong>没有"阅读模式"</strong> · 导航、按钮、状态栏都在屏幕上，长文阅读容易分神</li>
-            <li><strong>离线基本不能用</strong> · 出差、路上、没网的环境里几乎看不了</li>
+            <li><strong>下载整库</strong> · 复制任意知识库页面的链接，选择「展开整个知识库」</li>
+            <li><strong>下载一个目录</strong> · 复制该目录的链接，选择「仅本节点及子树」</li>
+            <li><strong>下载单篇文档</strong> · 粘贴 /docx/ 链接，选「仅本节点及子树」</li>
+            <li><strong>下载文档里的视频</strong> · 勾选所在文档，打开「下载文档中的原视频」</li>
+            <li><strong>下载独立文件</strong> · 直接粘贴飞书云盘的 /file/ 链接</li>
           </ul>
 
           <figure class="use-case-shot">
             <img src="./image.png" alt="飞书知识库浏览示例">
-            <figcaption>在线浏览多内容、多目录的知识库时，浏览器里需要不停滑动、点击、等待加载。</figcaption>
+            <figcaption>在飞书知识库中打开需要的页面，复制链接。</figcaption>
           </figure>
 
-          <p class="use-case-foot">备份到本地后用 LarkReader 阅读：一个窗口、左目录右正文、附件集中、断网可读、全文可搜。</p>
+          <p class="use-case-foot">下载后进入「本地阅读」，左侧选文件，右侧看正文。</p>
         </article>
 
         <!-- ② 端到端真实案例 -->
         <article class="use-case use-case-2">
           <div class="use-case-tag use-case-tag-2">②</div>
-          <h3>真实知识库，已经跑过端到端验证</h3>
+          <h3>下载到电脑后的目录</h3>
           <p>
             <a href="https://github.com/LPK3215/LarkReader/tree/main/docs/e2e-download-case" target="_blank" rel="noopener">docs/e2e-download-case/</a>
-            是那次导出的完整产物，开源在 GitHub 上：
+            中可以查看这次测试保存的文件。
           </p>
 
           <div class="case-stats">
@@ -206,17 +205,17 @@
           </div>
 
           <ul class="case-types">
-            <li>📄 <strong>docx 正文</strong> · 导出 Markdown，图片、音频和视频可分别下载</li>
-            <li>📊 <strong>Sheet</strong> · 导出 .xlsx</li>
-            <li>📋 <strong>Bitable</strong> · 导出 .ndjson + .manifest.json</li>
-            <li>📎 <strong>文件附件</strong> · 18 种扩展名、原样字节下载</li>
-            <li>🖼️ <strong>画板</strong> · 预览图 + 原始源码（.mmd / .puml）</li>
+            <li>📄 <strong>文档</strong> · Markdown 正文和本地图片</li>
+            <li>📊 <strong>电子表格</strong> · .xlsx</li>
+            <li>📋 <strong>多维表格</strong> · .ndjson 和 .manifest.json</li>
+            <li>📎 <strong>文件附件</strong> · 按原文件保存</li>
+            <li>🖼️ <strong>画板</strong> · 预览图和可获取的源码</li>
           </ul>
 
           <div class="case-mode-row">
             <span class="case-mode-row-label">扫描模式对比</span>
-            <span class="case-mode-row-a"><strong>Auto 模式</strong>（仅导出本节点）：<strong>1 项</strong></span>
-            <span class="case-mode-row-c"><strong>FullSpace 模式</strong>（展开整个知识库，默认）：<strong>40 项</strong> ← 本案例</span>
+            <span class="case-mode-row-a">仅本节点及子树 <strong>1 项</strong></span>
+            <span class="case-mode-row-c">展开整个知识库 <strong>40 项</strong>（默认）</span>
             <a class="case-mode-row-link" href="https://github.com/LPK3215/LarkReader/blob/main/docs/scan-mode-comparison.md" target="_blank" rel="noopener">原理 ↗</a>
           </div>
 
@@ -253,15 +252,15 @@
     ├─ <span class="ft-attach">08_性能报告(终版).pdf</span>
     ├─ <span class="ft-attach">13_附件包.zip</span>
     ├─ <span class="ft-attach">14_sample-doc.docx · 15_sample-sheet.xlsx · 16_sample-deck.pptx</span>
-    └─ … 共 17 个附件，全部原样字节</pre>
+    └─ … 共 18 个附件，按原文件保存</pre>
           </div>
           <p class="file-tree-caption">
-            这不是示意图 —— 这就是
+            以上节选自
             <a href="https://github.com/LPK3215/LarkReader/tree/main/docs/e2e-download-case" target="_blank" rel="noopener">docs/e2e-download-case/</a>
-            落盘后的真实目录：断网后用 LarkReader 的「本地阅读」直接打开，目录、排序、图片、附件全部还在。
+            。在「本地阅读」中打开保存目录，就能按原来的顺序查看文档。
           </p>
 
-          <p class="use-case-foot">整棵目录树按飞书层级与排序落盘，编号前缀即子节点树序，zip 后可直接离线浏览整本知识库。</p>
+          <p class="use-case-foot">文件名前的数字表示原来的排列顺序。移动文档时，请把旁边的图片和音视频文件夹一起带走。</p>
         </article>
 
       </div>
@@ -275,19 +274,19 @@
     <div class="container">
       <header class="section-head">
         <span class="eyebrow">核心特性</span>
-        <h2>专为飞书设计，每一个细节都对齐官方 Open API</h2>
+        <h2>从选择文件到离线阅读</h2>
       </header>
 
       <div class="feature-grid">
         <article class="feature feature-wide">
           <div class="feature-text">
-            <div class="feature-tag">节点级精准导出</div>
-            <h3>勾哪个，导哪个</h3>
-            <p>不像"导出整个 Wiki"那种粗暴做法，LarkReader 用树形勾选界面让你精准指定要保留的节点。Doc / Sheet / Bitable / File / Folder 全部支持。</p>
+            <div class="feature-tag">按目录选择</div>
+            <h3>只下载勾选的内容</h3>
+            <p>扫描后，在左侧选择文档、表格和文件。勾选一个目录，就能选中里面的子页面。</p>
             <ul class="feature-list">
-              <li>三级树形 + 多选 / 全选 / 反选</li>
-              <li>类型自动识别（6 色编码）</li>
-              <li>节点规模自动统计</li>
+              <li>支持多选、全选和取消全选</li>
+              <li>区分文档、表格、附件和画板</li>
+              <li>右侧显示选中的数量</li>
             </ul>
           </div>
           <div class="feature-art">
@@ -346,13 +345,13 @@
 
                   <text x="276" y="186" fill="#a0a8c8">类型分布</text>
                   <rect x="276" y="196" width="120" height="6" rx="3" fill="#3370ff"/>
-                  <text x="276" y="216" fill="#a0a8c8" font-size="10">📄 Doc 60%</text>
+                  <text x="276" y="216" fill="#a0a8c8" font-size="10">📄 文档 50%</text>
 
-                  <rect x="276" y="226" width="80" height="6" rx="3" fill="#639922"/>
-                  <text x="276" y="246" fill="#a0a8c8" font-size="10">📊 Sheet 40%</text>
+                  <rect x="276" y="226" width="60" height="6" rx="3" fill="#639922"/>
+                  <text x="276" y="246" fill="#a0a8c8" font-size="10">📊 电子表格 25%</text>
 
                   <rect x="276" y="256" width="60" height="6" rx="3" fill="#7f77dd"/>
-                  <text x="276" y="276" fill="#a0a8c8" font-size="10">📋 Bitable 30%</text>
+                  <text x="276" y="276" fill="#a0a8c8" font-size="10">📋 多维表格 25%</text>
                 </g>
               </g>
             </svg>
@@ -362,15 +361,15 @@
         <article class="feature">
           <div class="feature-text">
             <div class="feature-tag">实时进度</div>
-            <h3>看得见的 9 阶段流水线</h3>
-            <p>从扫树 → 拉取 → 转 Markdown → 下载图片 → 写盘，全程阶段条 + 当前文档 + ETA，不再"假死"。</p>
+            <h3>查看下载进度</h3>
+            <p>下载时可以查看正在处理的文件、已完成的数量和预计剩余时间。遇到失败项，打开「异常明细」查看原因。</p>
           </div>
           <div class="feature-art feature-art-small">
             <svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
               <rect x="0" y="0" width="320" height="200" rx="12" fill="rgba(51,112,255,.08)"/>
               <g font-family="Inter, sans-serif" font-size="10">
                 <rect x="16" y="20" width="288" height="20" rx="10" fill="#3370ff"/>
-                <text x="28" y="34" fill="#fff" font-weight="600">扫树 ✓</text>
+                <text x="28" y="34" fill="#fff" font-weight="600">扫描结构 ✓</text>
                 <text x="296" y="34" fill="#fff" text-anchor="end">143</text>
 
                 <rect x="16" y="48" width="288" height="20" rx="10" fill="#3370ff"/>
@@ -389,7 +388,7 @@
                 <text x="28" y="146" fill="#a0a8c8">下载图片</text>
 
                 <rect x="16" y="160" width="100" height="20" rx="10" fill="rgba(120,160,255,.15)"/>
-                <text x="28" y="174" fill="#a0a8c8">写盘</text>
+                <text x="28" y="174" fill="#a0a8c8">保存文件</text>
               </g>
             </svg>
           </div>
@@ -398,14 +397,14 @@
         <article class="feature">
           <div class="feature-text">
             <div class="feature-tag">并发可控</div>
-            <h3>1-32 任务并行</h3>
-            <p>默认 4 并发温和模式；网络好的拉到 16、32 飞起。失败自动重试，进度条不卡。</p>
+            <h3>调整图片下载速度</h3>
+            <p>同时下载的图片数量可设为 1 到 32 张。网络不稳定时，调低这个数字再试。</p>
           </div>
           <div class="feature-art feature-art-small">
             <svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
               <rect x="0" y="0" width="320" height="200" rx="12" fill="rgba(99,153,34,.08)"/>
               <g font-family="JetBrains Mono, monospace" font-size="10">
-                <text x="20" y="30" fill="#a0a8c8">concurrency = 8</text>
+                <text x="20" y="30" fill="#a0a8c8">同时下载 8 张图片</text>
                 <line x1="20" y1="44" x2="300" y2="44" stroke="#262a4a"/>
 
                 <!-- 8 个 worker 行 -->
@@ -433,7 +432,7 @@
                   <text x="280" y="137" fill="#a0a8c8" text-anchor="end">队列</text>
                 </g>
 
-                <text x="20" y="170" fill="#cdd6f4">每 worker 单独跑 get_doc + extract + download</text>
+                <text x="20" y="170" fill="#cdd6f4">网络不稳定时可调低图片下载并发数</text>
               </g>
             </svg>
           </div>
@@ -442,8 +441,8 @@
         <article class="feature">
           <div class="feature-text">
             <div class="feature-tag">桌面原生</div>
-            <h3>Tauri · 不依赖云</h3>
-            <p>基于 Tauri 2 + Rust，体积小、启动快。Windows / macOS / Linux 三端原生，无浏览器依赖、无云中转。</p>
+            <h3>下载后离线阅读</h3>
+            <p>在「本地阅读」里查看文档、图片和 PDF。点击正文里的音视频链接，就能用系统播放器打开已下载的原件。</p>
           </div>
           <div class="feature-art feature-art-small">
             <svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -469,7 +468,7 @@
                 <rect x="60" y="136" width="200" height="6" rx="3" fill="rgba(127,119,221,.25)"/>
                 <rect x="60" y="136" width="80" height="6" rx="3" fill="#7f77dd"/>
 
-                <text x="160" y="180" fill="#a0a8c8" text-anchor="middle" font-size="10">Win · macOS · Linux</text>
+                <text x="160" y="180" fill="#a0a8c8" text-anchor="middle" font-size="10">Windows x64</text>
               </g>
             </svg>
           </div>
@@ -478,8 +477,8 @@
         <article class="feature">
           <div class="feature-text">
             <div class="feature-tag">数据本地</div>
-            <h3>不经过任何云</h3>
-            <p>所有 token、所有导出文件、所有日志都在你的机器上，没有中间服务器能看你的文档。</p>
+            <h3>文档直接保存到电脑</h3>
+            <p>软件通过飞书官方工具访问你的文件，文档不经过项目方服务器。登录凭据由飞书官方工具在本机管理。</p>
           </div>
           <div class="feature-art feature-art-small">
             <svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -505,12 +504,12 @@
         <article class="feature feature-wide">
           <div class="feature-text">
             <div class="feature-tag">应用内更新</div>
-            <h3>新版本一键跟上</h3>
-            <p>设置页一键「检查更新」；下载进度可见、公钥签名校验；Windows 装好自动接管、macOS/Linux 装好自动重启。启动时也会静默提示一次，不打扰。</p>
+            <h3>在设置中检查更新</h3>
+            <p>打开「设置 → 软件更新」，点「检查更新」。更新包从 GitHub 下载，安装前会核对签名。</p>
             <ul class="feature-list">
-              <li>设置页「检查更新」入口 + 当前版本展示</li>
-              <li>进度条 + 已下载字节数，可随时取消</li>
-              <li>GitHub Releases 端点 + 内嵌公钥签名校验</li>
+              <li>查看当前版本和新版本</li>
+              <li>查看下载进度</li>
+              <li>v0.3.0 及更早版本需手动安装一次新版</li>
             </ul>
           </div>
           <div class="feature-art feature-art-small">
@@ -520,7 +519,7 @@
                 <!-- 左侧：当前版本 -->
                 <rect x="14" y="22" width="138" height="156" rx="8" fill="#171a30" stroke="#262a4a"/>
                 <text x="83" y="42" fill="#a0a8c8" text-anchor="middle" font-size="10">当前版本</text>
-                <text x="83" y="76" fill="#cdd6f4" text-anchor="middle" font-size="22" font-weight="700">v0.3.0</text>
+                <text x="83" y="76" fill="#cdd6f4" text-anchor="middle" font-size="22" font-weight="700">v0.4.0</text>
                 <text x="83" y="100" fill="#639922" text-anchor="middle" font-size="11">运行中</text>
                 <line x1="34" y1="116" x2="132" y2="116" stroke="#262a4a"/>
                 <rect x="34" y="132" width="98" height="22" rx="6" fill="#262a4a"/>
@@ -531,10 +530,10 @@
                 <circle cx="184" cy="38" r="4" fill="#639922"/>
                 <text x="196" y="42" fill="#639922" font-size="10" font-weight="600">NEW</text>
                 <text x="237" y="62" fill="#a0a8c8" text-anchor="middle" font-size="10">新版本</text>
-                <text x="237" y="92" fill="#cdd6f4" text-anchor="middle" font-size="22" font-weight="700">v0.4.0</text>
+                <text x="237" y="92" fill="#cdd6f4" text-anchor="middle" font-size="22" font-weight="700">v0.5.0</text>
 
                 <!-- 进度条 -->
-                <text x="178" y="118" fill="#a0a8c8" font-size="10">下载中 28 / 49 MB</text>
+                <text x="178" y="118" fill="#a0a8c8" font-size="10">已下载 56%</text>
                 <rect x="178" y="124" width="118" height="6" rx="3" fill="#1f2540"/>
                 <rect x="178" y="124" width="66" height="6" rx="3" fill="#639922"/>
 
@@ -555,14 +554,14 @@
     <div class="container">
       <header class="section-head">
         <span class="eyebrow">3 步上手</span>
-        <h2>不需要教程，启动就能用</h2>
+        <h2>登录后，三步下载飞书文件</h2>
       </header>
 
       <div class="steps">
         <article class="step">
           <div class="step-num">1</div>
           <h3>粘贴飞书链接</h3>
-          <p>支持 Wiki URL 或单篇文档 URL。首次使用走设备码登录飞书账号，凭据由官方 lark-cli 本地托管。</p>
+          <p>在「工作台」粘贴知识库、文档或云盘文件链接。选好范围后点「扫描结构」。</p>
           <div class="step-art">
             <svg viewBox="0 0 320 160" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
               <rect x="0" y="0" width="320" height="160" rx="10" fill="rgba(120,160,255,.08)"/>
@@ -570,7 +569,7 @@
               <text x="36" y="62" font-family="JetBrains Mono, monospace" font-size="11" fill="#a0a8c8">https://</text>
               <text x="92" y="62" font-family="JetBrains Mono, monospace" font-size="11" fill="#cdd6f4">feishu.cn/wiki/AbCdEf123</text>
               <rect x="20" y="98" width="100" height="32" rx="6" fill="#3370ff"/>
-              <text x="70" y="118" fill="#fff" text-anchor="middle" font-size="12" font-weight="600">扫 树</text>
+              <text x="70" y="118" fill="#fff" text-anchor="middle" font-size="12" font-weight="600">扫描结构</text>
               <text x="160" y="118" fill="#a0a8c8" font-size="11">→</text>
               <text x="200" y="118" fill="#cdd6f4" font-size="11">143 节点 / 6 类型</text>
             </svg>
@@ -579,8 +578,8 @@
 
         <article class="step">
           <div class="step-num">2</div>
-          <h3>勾选要导出的节点</h3>
-          <p>树形界面多选，支持全选 / 反选 / 按类型筛选。右侧实时显示已选数量与类型分布。</p>
+          <h3>勾选要下载的内容</h3>
+          <p>选择目标文件或目录。要下载文档里的视频、录音或图片，勾选所在文档并开启对应选项。</p>
           <div class="step-art">
             <svg viewBox="0 0 320 160" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
               <rect x="0" y="0" width="320" height="160" rx="10" fill="rgba(99,153,34,.08)"/>
@@ -610,8 +609,8 @@
 
         <article class="step">
           <div class="step-num">3</div>
-          <h3>一键导出</h3>
-          <p>选好本地输出目录，按"开始"即可。进度条、阶段、ETA、当前文档全程可见。完成自动打开目录。</p>
+          <h3>开始下载</h3>
+          <p>选好保存目录，点「开始下载」。完成后点「打开目录」查看文件，或进入「本地阅读」。</p>
           <div class="step-art">
             <svg viewBox="0 0 320 160" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
               <rect x="0" y="0" width="320" height="160" rx="10" fill="rgba(127,119,221,.08)"/>
@@ -619,7 +618,7 @@
               <text x="36" y="62" font-family="JetBrains Mono, monospace" font-size="11" fill="#a0a8c8">📂 D:\Export\Wiki\</text>
 
               <rect x="20" y="98" width="280" height="32" rx="6" fill="rgba(99,153,34,.15)" stroke="#639922"/>
-              <text x="160" y="118" fill="#639922" text-anchor="middle" font-size="12" font-weight="600">开始导出 · 预估 23 秒</text>
+              <text x="160" y="118" fill="#639922" text-anchor="middle" font-size="12" font-weight="600">开始下载</text>
             </svg>
           </div>
         </article>
@@ -634,13 +633,13 @@
     <div class="container">
       <header class="section-head">
         <span class="eyebrow">架构简图</span>
-        <h2>一个桌面进程，一条数据流</h2>
+        <h2>文件如何保存到电脑？</h2>
       </header>
 
       <div class="arch-wrap">
         <img src="./assets/architecture.svg" alt="LarkReader 架构图：飞书 Open API → Tauri 后端（Rust）→ 本地文件系统" class="arch-img">
         <p class="arch-cap">
-          飞书 Open Platform 提供 OAuth + 内容 API；Tauri 后端在本地 Rust 进程里完成权限校验、并发调度、Markdown 转换、图片下载与落盘；前端是 Vue 3 + Naive UI 渲染的控制台。
+          登录后，LarkReader 通过飞书官方工具读取授权内容，在电脑上转换文档格式，并把文件写到你选择的目录。
         </p>
       </div>
     </div>
@@ -653,27 +652,26 @@
     <div class="container">
       <header class="section-head">
         <span class="eyebrow">下载 / 安装</span>
-        <h2>三分钟装好，立即可用</h2>
+        <h2>下载 Windows x64 版</h2>
       </header>
 
       <div class="dl-grid">
         <article class="dl-card">
           <h3>系统要求</h3>
           <ul class="req-list">
-            <li><strong>系统</strong> · Windows 10+ / macOS 11+ / Ubuntu 20.04+</li>
-            <li><strong>架构</strong> · x86_64 / arm64</li>
-            <li><strong>运行前提</strong> · 已安装 <a href="https://nodejs.org" target="_blank" rel="noopener">Node.js 22+</a>（官方 lark-cli 依赖它，cli 本体由应用自动装）</li>
-            <li><strong>磁盘</strong> · 至少 200 MB 可用空间</li>
-            <li><strong>网络</strong> · 能访问 <code>open.feishu.cn</code></li>
-            <li><strong>账号</strong> · 一个有目标 Wiki / Doc 权限的飞书账号</li>
+            <li><strong>系统</strong> · Windows 10 或更高版本（x64）</li>
+            <li><strong>运行环境</strong> · 安装 <a href="https://nodejs.org" target="_blank" rel="noopener">Node.js 22+</a>，其余按引导安装</li>
+            <li><strong>磁盘</strong> · 为文档、图片和音视频预留空间</li>
+            <li><strong>网络</strong> · 登录和下载时需要连接飞书</li>
+            <li><strong>账号</strong> · 具备相应访问和下载权限的飞书账号</li>
           </ul>
         </article>
 
         <article class="dl-card">
-          <h3>下载预编译包（推荐）</h3>
-          <p class="dl-sub">本版提供 Windows x64 安装包，可选 EXE 或 MSI。</p>
+          <h3>选择安装包</h3>
+          <p class="dl-sub">推荐下载 EXE。需要 MSI 时选 MSI，两种安装包选一个即可。</p>
           <a class="btn btn-primary btn-block" href="https://github.com/LPK3215/LarkReader/releases/latest" target="_blank" rel="noopener">
-            <span>从 GitHub Releases 下载</span>
+            <span>前往 GitHub 下载安装包</span>
             <span class="btn-arrow">↗</span>
           </a>
           <p class="dl-version">当前版本 <strong>v0.5.0</strong> · 2026-12 发布</p>
@@ -681,7 +679,7 @@
 
         <article class="dl-card">
           <h3>从源码编译</h3>
-          <p class="dl-sub">需要 Rust stable 与 Node 22+：</p>
+          <p class="dl-sub">安装 Rust stable、Node.js 22+ 和 Tauri 构建依赖后运行以下命令。</p>
 <pre class="cmd"><code>git clone https://github.com/LPK3215/LarkReader.git
 cd LarkReader
 npm install
@@ -690,12 +688,12 @@ npm run tauri build</code></pre>
         </article>
 
         <article class="dl-card">
-          <h3>验证安装</h3>
-          <p class="dl-sub">启动后看到"LarkReader · 飞书文档导出工具"窗口即成功。</p>
+          <h3>首次使用</h3>
+          <p class="dl-sub">打开 LarkReader，按引导完成配置。</p>
           <ul class="req-list">
-            <li><strong>第一步</strong> · Onboarding 检测 4 项环境</li>
-            <li><strong>第二步</strong> · 扫码登录飞书</li>
-            <li><strong>第三步</strong> · 选输出目录 → 完成</li>
+            <li><strong>环境体检</strong> · 安装飞书命令行工具并配置应用</li>
+            <li><strong>登录飞书</strong> · 用自己的账号扫码授权</li>
+            <li><strong>输出目录</strong> · 选择保存文件的位置</li>
           </ul>
         </article>
       </div>
@@ -714,32 +712,32 @@ npm run tauri build</code></pre>
 
       <div class="faq-list">
         <details class="faq-item" open>
-          <summary>LarkReader 是免费的吗？</summary>
-          <p>完全免费、开源、GPL-3.0 协议。你也可以用源码做二次开发（注意 GPL 传染性）。</p>
+          <summary>能直接下载原视频和音频吗？</summary>
+          <p>可以。独立文件直接粘贴飞书云盘链接。文档里的音视频默认随正文下载，包括表格、分栏、列表、引用和预览卡片中的文件。多维表格的音视频附件随记录保存。</p>
         </details>
         <details class="faq-item">
-          <summary>我的数据会上传到服务器吗？</summary>
-          <p><strong>不会</strong>。LarkReader 不提供云服务、不维护服务器、不收集任何使用数据。所有 token、所有导出文件、所有日志都在你自己的机器上。唯一的网络流量是 LarkReader 直接调用飞书 Open API。</p>
+          <summary>飞书里能播放，为什么下载后找不到视频？</summary>
+          <p>先确认勾选了视频所在的文档，并开启「下载文档中的原视频」。在文档旁的 <code>_videos</code> 文件夹找视频，录音在 <code>_audio</code> 文件夹。再查看「异常明细」。能预览的文件也可能没有原件下载权限。外站播放器和直播链接不支持下载。</p>
         </details>
         <details class="faq-item">
-          <summary>支持哪些飞书内容类型？</summary>
-          <p>文档支持富文本、表格、代码块、图片和音视频。电子表格导出为 XLSX，多维表格导出为 NDJSON 和清单，音视频附件按行号保存。也可直接粘贴飞书云盘文件链接下载原件。</p>
+          <summary>只有只读权限，能保存电子表格吗？</summary>
+          <p>飞书拒绝直接导出时，如果账号仍能读取单元格，软件会尝试用可读的值生成 Excel。这样生成的文件不保留原公式、样式、合并单元格和图表。请先确认你有权保存这些数据。</p>
         </details>
         <details class="faq-item">
-          <summary>登录态会自动续期吗？</summary>
-          <p>会的。LarkReader 自动管理 user_access_token，过期前自动用 refresh_token 续命，不需要你每次扫码。</p>
+          <summary>登录和下载需要联网吗？</summary>
+          <p>需要。登录和下载时，电脑直接连接飞书。下载好的文档、图片和音视频可以离线打开。检查更新时会访问 GitHub。</p>
         </details>
         <details class="faq-item">
-          <summary>有新版本会自动提醒我吗？</summary>
-          <p>会。每次启动会静默检查一次 GitHub Releases，发现新版就在顶部提示一次（每进程只提示一次，避免打扰）；想立刻检查也可以在「设置 → 软件更新」一键启动，下载进度可见，装好后 Windows 自动接管、macOS / Linux 自动重启。</p>
+          <summary>LarkReader 收费吗？</summary>
+          <p>免费开源，采用 GPL-3.0-only 许可。当前发布的安装包适用于 Windows x64。</p>
         </details>
         <details class="faq-item">
-          <summary>LarkReader 合规吗？会不会绕过飞书的限制？</summary>
-          <p>不会。LarkReader 只通过<strong>飞书官方 Open API 与官方 lark-cli</strong>，用<strong>你自己的授权账号</strong>读取你本来就有权限查看的内容，相当于把「在线阅读」变成「本地阅读」。它不破解、不绕过任何权限机制。导出内容的版权归原作者所有，请仅将结果用于个人学习与工作备份，并遵守飞书用户协议及相关法律法规。</p>
+          <summary>哪些内容可以下载和使用？</summary>
+          <p>请用自己的账号登录，只下载获准保存的文档和文件，用于个人学习和备份。请遵守飞书条款和所在组织的数据规定，未经授权请勿传播或商用。</p>
         </details>
         <details class="faq-item">
-          <summary>怎么反馈 bug / 提需求 / 贡献代码？</summary>
-          <p>请到 GitHub Repo 的 <strong>Issues</strong> 区提 issue；想动手改源码的可以 fork 后提 PR，详细流程见 <code>CONTRIBUTING.md</code>。</p>
+          <summary>遇到问题怎么反馈？</summary>
+          <p>请在 <a href="https://github.com/LPK3215/LarkReader/issues">GitHub Issues</a> 说明操作步骤和错误提示。截图前请遮住账号信息、文档链接和本地路径。</p>
         </details>
       </div>
     </div>
@@ -754,7 +752,7 @@ npm run tauri build</code></pre>
         <img src="./assets/banner.svg" alt="LarkReader" class="footer-mark">
         <div>
           <div class="footer-name">LarkReader</div>
-          <div class="footer-tag">免费 · 安全 · 飞书知识库本地导出工具</div>
+          <div class="footer-tag">飞书文档与知识库批量下载工具</div>
         </div>
       </div>
 
@@ -769,8 +767,8 @@ npm run tauri build</code></pre>
           <div class="footer-col-title">文档</div>
           <a href="#how">3 步上手</a>
           <a href="#faq">FAQ</a>
-          <a href="./USER_GUIDE.md" target="_blank">使用说明 ↗</a>
-          <a href="./BACKEND.md" target="_blank">后端手册 ↗</a>
+          <a href="https://github.com/LPK3215/LarkReader/blob/main/docs/USER_GUIDE.md" target="_blank">使用说明 ↗</a>
+          <a href="https://github.com/LPK3215/LarkReader/blob/main/docs/BACKEND.md" target="_blank">后端手册 ↗</a>
         </div>
         <div class="footer-col">
           <div class="footer-col-title">许可 / 致谢</div>
@@ -782,7 +780,7 @@ npm run tauri build</code></pre>
     </div>
     <div class="footer-bottom">
       <div class="container">
-        <span>© 2026 LarkReader · 独立学习项目，与飞书 / 字节跳动官方无关联 · 仅供合法用途，请遵守飞书用户协议与所在司法辖区法律。</span>
+        <span>© 2026 LarkReader · 独立开源项目，与飞书及字节跳动官方无隶属关系。</span>
       </div>
     </div>
   </footer>

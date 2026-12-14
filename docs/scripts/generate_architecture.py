@@ -3,7 +3,7 @@
 """
 generate_architecture.py — 生成四层架构图
 
-用途：README「架构」章节的分层架构图（前端 / Tauri IPC / Rust 后端 / 外部依赖）。
+用途：项目官网的分层架构图（前端 / Tauri IPC / Rust 后端 / 外部依赖）。
 依赖：仅 Python 3 标准库，无第三方包。
 运行：python docs/scripts/generate_architecture.py
 输出：docs/assets/architecture.svg
@@ -36,10 +36,10 @@ C = {
 }
 
 DATA = {
-    "commands": 31,
-    "rust_files": 13,
-    "rust_loc": 9762,
-    "unit_tests": 90,
+    "commands": 32,
+    "rust_files": 15,
+    "rust_loc": 12016,
+    "unit_tests": 101,
     "phases": 9,
     "cli": "1.0.93",
 }
@@ -119,8 +119,9 @@ RUST_BOXES = [
     ("lark.rs", ["子进程执行 / 超时 / 取消 / 重试 / cwd 白名单"]),
     ("extract.rs", ["单文档预览 / 导出 / 图片落盘 / 事务提交"]),
     ("wiki.rs", ["Wiki 遍历 / 选择 / 目录映射 / 导出分流"]),
-    ("reader.rs", ["本地目录导航 / md 读取 / 图片 data URL / 查找首篇"]),
+    ("reader.rs", ["本地目录 / 文档和图片预览 / 音视频播放"]),
     ("markdown.rs", ["图片解析 / URL 本地化替换 / 安全文件名"]),
+    ("media.rs / media/base.rs", ["文档与多维表格中的音视频原件下载"]),
     ("models.rs", ["可序列化数据模型（WikiNode / Progress）"]),
     ("error.rs", ["统一结构化错误协议 AppError"]),
     ("logger.rs", ["结构化运行日志与日志文件管理"]),
@@ -130,7 +131,7 @@ RUST_BOXES = [
 EXT_BOXES = [
     (f'lark-cli {DATA["cli"]}', ["子进程调用 · 凭据由 CLI 托管，后端不保存密码/token"]),
     ("飞书开放平台", ["云端内容源 · 只读拉取，无自建服务端"]),
-    ("本地输出目录", ["Markdown / 图片 / XLSX / NDJSON / 附件原样"]),
+    ("本地输出目录", ["Markdown / 图片 / 音视频 / 表格 / 附件"]),
 ]
 
 # ---------------------------------------------------------------- 布局
