@@ -38,11 +38,11 @@ C = {
 }
 
 DATA = {
-    "version": "0.5.0",
+    "version": "0.5.1",
     "license": "GPL-3.0",
     "cli": "1.0.93",
     "commands": 32,
-    "unit_tests": 101,
+    "unit_tests": 105,
     "e2e_success": 40,
     "e2e_total": 40,
     "failed": 0,

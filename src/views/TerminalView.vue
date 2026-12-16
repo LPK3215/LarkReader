@@ -88,7 +88,7 @@ function buildRows(env: EnvStatus): Row[] {
     label: "授权范围",
     detail: describeScope(scope),
     state: scopeState === "ok" ? "ok" : scopeState === "missing" ? "error" : "warn",
-    action: scopeState === "missing" ? "清除并重新登录" : undefined,
+    action: scopeState === "missing" || scopeState === "limited" ? "清除并重新登录" : undefined,
   });
 
   return out;
@@ -100,8 +100,10 @@ function describeScope(scope?: ScopeCheck): string {
   switch (scope.state) {
     case "ok":
       return scope.granted.length > 0
-        ? `已授权 ${scope.granted.length} 项 · 必需 ${scope.required.length} 项齐全`
+        ? `已授权 ${scope.granted.length} 项 · 申请的 ${scope.required.length} 项齐全`
         : scope.message || "必需权限齐全";
+    case "limited":
+      return "尚未授权查询音视频下载权限，可继续下载";
     case "missing":
       return `缺少 ${scope.missing.length} 项：${scope.missing.join("、")}`;
     case "skipped":
@@ -141,8 +143,8 @@ const accountTip = computed(() => {
   if (!scope || scope.state === "skipped") {
     return "凭据由 lark-cli 本地保管；退出后再次导出文档前需要重新授权。";
   }
-  if (scope.state === "missing") {
-    return `当前授权缺少：${scope.missing.join("、")}。清除登录态并重新登录即可补齐，否则导出会被拦截。`;
+  if (scope.state === "missing" || scope.state === "limited") {
+    return scope.message;
   }
   if (scope.state === "unknown") {
     return `凭据由 lark-cli 本地保管；授权范围未能确认（${scope.message}）。`;
@@ -343,12 +345,12 @@ function onPurgeAll() {
                 <span class="lr-term__accountsub">{{ accountSub }}</span>
               </span>
             </div>
-            <p class="lr-term__tip" :class="{ 'is-warn': auth.scopesIncomplete }">
+            <p class="lr-term__tip" :class="{ 'is-warn': auth.scopesIncomplete || auth.mediaScopeLimited }">
               {{ accountTip }}
             </p>
             <div class="lr-term__actions">
               <button
-                v-if="auth.scopesIncomplete"
+                v-if="auth.scopesIncomplete || auth.mediaScopeLimited"
                 class="lr-btn lr-btn--primary"
                 @click="confirmResetLogin"
               >
@@ -529,7 +531,7 @@ function onPurgeAll() {
           <span class="lr-term__legenddot is-ready" />环境正常，可直接导出；
           <span class="lr-term__legenddot is-warn" />有未登录或版本等提醒；
           <span class="lr-term__legenddot is-error" />缺依赖需先处理。
-          「授权范围」确认缺权限时会拦截导出，点该行右侧「清除并重新登录」补齐。
+          仅缺音视频导出权限查询时仍可下载。重新授权不能改变分享者设置的下载限制。
           右上角状态胶囊与这里状态一致，点击胶囊可直达本页。
         </div>
       </section>

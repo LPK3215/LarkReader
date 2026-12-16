@@ -408,6 +408,17 @@ function openResultDir() {
                   <input v-model="settings.settings.download_audio" type="checkbox" />
                   <span>下载文档中的原音频</span>
                 </label>
+                <div
+                  v-if="auth.mediaScopeLimited && task.exportableCount?.doc && (settings.settings.download_videos || settings.settings.download_audio)"
+                  class="lr-work__hintbar"
+                >
+                  <span class="lr-work__hinttext">
+                    暂时无法预先检查音视频下载权限，仍可尝试下载。
+                    <button type="button" class="lr-btn lr-btn--ghost lr-work__hintbtn" @click="router.push('/terminal')">
+                      去飞书终端补授权
+                    </button>
+                  </span>
+                </div>
                 <label class="lr-work__switch" title="只写算好的值（无公式/样式），适合喂给脚本或其他系统">
                   <input v-model="settings.settings.export_pure_data" type="checkbox" />
                   <span>表格导出为纯数据</span>

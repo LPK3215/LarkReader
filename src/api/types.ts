@@ -42,11 +42,11 @@ export interface EnvStatus {
 /**
  * 授权范围巡检结果（`lark-cli auth check --scope <LOGIN_SCOPES>`）。
  *
- * state 语义：ok=必需权限齐全；missing=**确认**缺项（唯一会拦截导出的状态）；
+ * state 语义：ok=齐全；limited=仅缺音视频权限查询；missing=缺必需权限（拦截导出）；
  * unknown=无法判定（不拦截）；skipped=前置未满足（如未登录）。
  */
 export interface ScopeCheck {
-  state: "ok" | "missing" | "unknown" | "skipped" | string;
+  state: "ok" | "limited" | "missing" | "unknown" | "skipped" | string;
   required: string[];
   granted: string[];
   missing: string[];

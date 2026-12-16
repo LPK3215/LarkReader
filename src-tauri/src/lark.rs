@@ -393,28 +393,73 @@ fn is_retryable_cli_error(error: &AppError) -> bool {
     }
 }
 
+/// 1.0.93 的素材下载有两步。明确的 auth_result=false 和最终下载 HTTP 403
+/// 不能都归为 token 缺 scope，尤其是别人分享的可预览文档。
+fn media_permission_message(
+    message: &str,
+    subtype: &str,
+    code: Option<i64>,
+    has_missing_scopes: bool,
+) -> Option<String> {
+    let lower = message.to_ascii_lowercase();
+    let text = if has_missing_scopes
+        || matches!(code, Some(99991672 | 99991676 | 99991679))
+        || matches!(
+            subtype,
+            "missing_scope" | "insufficient_scope" | "scope_not_enabled"
+        ) {
+        "音视频原件下载缺少应用或用户授权。请在「飞书终端」检查缺项，确认应用已开通后再重新授权。"
+    } else if code == Some(1069902)
+        || lower.contains("does not have export permission for this document media")
+    {
+        "飞书确认当前账号无权导出这份音视频原件。能在线播放不代表能下载，请联系分享者确认原件下载权限。"
+    } else if code == Some(403)
+        || subtype == "permission_denied"
+        || lower.contains("permission")
+        || lower.contains("403")
+        || lower.contains("forbidden")
+        || lower.contains("access_denied")
+    {
+        "飞书拒绝下载音视频原件。请先检查「飞书终端 → 授权范围」。若授权齐全，请联系分享者确认是否允许下载原件。"
+    } else {
+        return None;
+    };
+    Some(text.to_string())
+}
+
 /// 将 lark-cli 错误转换为用户友好的中文提示
 fn format_lark_error(
     error: &Option<serde_json::Value>,
     code: Option<i32>,
     args: &[&str],
 ) -> String {
-    let media = args.starts_with(&["docs", "+media-download"]);
-    let translate = |msg: &str| {
-        if media && (msg.contains("permission") || msg.contains("403") || msg.contains("forbidden"))
-        {
-            "飞书拒绝下载音视频原件，请确认账号有下载权限，且应用已获授权 docs:document.media:download。".to_string()
-        } else {
-            translate_error_message(msg)
+    let top_code = code.map(i64::from);
+    let detail = error.as_ref().and_then(|e| e.as_object());
+    let error_code = detail
+        .and_then(|obj| obj.get("code"))
+        .and_then(|v| v.as_i64().or_else(|| v.as_str()?.parse().ok()))
+        .or(top_code);
+    if args.starts_with(&["docs", "+media-download"]) {
+        let message = error
+            .as_ref()
+            .and_then(|e| e.as_str().or_else(|| e.get("message")?.as_str()))
+            .unwrap_or_default();
+        let subtype = detail
+            .and_then(|obj| obj.get("subtype")?.as_str())
+            .unwrap_or_default();
+        let missing = detail
+            .and_then(|obj| obj.get("missing_scopes")?.as_array())
+            .is_some_and(|scopes| !scopes.is_empty());
+        if let Some(base) = media_permission_message(message, subtype, error_code, missing) {
+            return append_permission_details(base, detail, error_code);
         }
-    };
+    }
     match error {
-        Some(serde_json::Value::String(s)) => translate(s),
+        Some(serde_json::Value::String(s)) => translate_error_message(s),
         Some(serde_json::Value::Object(obj)) => {
             let error_type = obj.get("type").and_then(|v| v.as_str()).unwrap_or("");
             let subtype = obj.get("subtype").and_then(|v| v.as_str()).unwrap_or("");
             let message = obj.get("message").and_then(|v| v.as_str()).unwrap_or("");
-
             let base = match (error_type, subtype) {
                 ("authentication", "token_missing") | ("authentication", "token_expired") => {
                     "飞书未登录或登录已过期，请重新登录飞书账号。".to_string()
@@ -426,7 +471,7 @@ fn format_lark_error(
                 ("not_found", _) => "文档不存在或链接无效，请检查链接是否正确。".to_string(),
                 _ => {
                     if !message.is_empty() {
-                        translate(message)
+                        translate_error_message(message)
                     } else if let Some(c) = code {
                         format!("操作失败，错误码：{}", c)
                     } else {
@@ -436,7 +481,7 @@ fn format_lark_error(
             };
             // 权限类错误会额外带 missing_scopes / console_url，
             // 这是用户唯一的可操作出口，必须一并透出。
-            with_permission_hints(base, obj)
+            with_permission_hints(base, obj, error_code)
         }
         _ => {
             if let Some(c) = code {
@@ -460,20 +505,11 @@ fn format_lark_error(
 ///
 /// 另外无论哪类都补出 `错误码` 与 `log_id`：这两项是官方排查入口（服务端日志/工单/
 /// troubleshooter URL）的必需参数，此前被丢弃，用户与维护者都只能靠猜。
-fn with_permission_hints(base: String, obj: &serde_json::Map<String, serde_json::Value>) -> String {
-    let missing: Vec<String> = obj
-        .get("missing_scopes")
-        .and_then(|v| v.as_array())
-        .map(|arr| {
-            arr.iter()
-                .filter_map(|v| v.as_str().map(str::to_string))
-                .collect()
-        })
-        .unwrap_or_default();
-    let console_url = obj.get("console_url").and_then(|v| v.as_str());
-    let code = obj.get("code").and_then(|v| v.as_i64());
-    let log_id = obj.get("log_id").and_then(|v| v.as_str());
-
+fn with_permission_hints(
+    base: String,
+    obj: &serde_json::Map<String, serde_json::Value>,
+    code: Option<i64>,
+) -> String {
     let mut out = base;
     match code {
         Some(1069902) => out.push_str(
@@ -485,28 +521,38 @@ fn with_permission_hints(base: String, obj: &serde_json::Map<String, serde_json:
             "\n当前账号连该文档的权限设置都无权读取：多半你不是文档的所有者 / 管理者。\
              请用所有者账号导出，或让所有者给你放开权限。",
         ),
-        Some(99991679) => {
-            out.push_str("\n这是缺少 OpenAPI 权限（scope），按下面提示补齐后重新登录即可。")
+        Some(99991672) => out.push_str("\n飞书应用尚未开通所需权限，请联系应用管理员。"),
+        Some(99991676 | 99991679) => {
+            out.push_str("\n当前登录授权不包含所需权限，请检查应用配置并重新授权。")
         }
         _ => {}
     }
 
-    if !missing.is_empty() {
-        out.push_str(&format!(
-            "\n缺少的权限：{}。请在飞书开放平台该应用的「权限管理」中开通后重新登录。",
-            missing.join("、")
-        ));
+    append_permission_details(out, Some(obj), code)
+}
+
+fn append_permission_details(
+    mut out: String,
+    detail: Option<&serde_json::Map<String, serde_json::Value>>,
+    code: Option<i64>,
+) -> String {
+    if let Some(scopes) = detail.and_then(|obj| obj.get("missing_scopes")?.as_array()) {
+        let missing: Vec<_> = scopes.iter().filter_map(|v| v.as_str()).collect();
+        if !missing.is_empty() {
+            out.push_str(&format!(
+                "\n缺少的权限：{}。请在飞书开放平台的「权限管理」中核对。",
+                missing.join("、")
+            ));
+        }
     }
-    if let Some(url) = console_url {
+    if let Some(url) = detail.and_then(|obj| obj.get("console_url")?.as_str()) {
         out.push_str(&format!("\n权限配置链接：{url}"));
     }
-    if code.is_some() || log_id.is_some() {
-        out.push_str(&format!(
-            "\n（错误码 {}，log_id {}）——进一步排查时把这两项给飞书开放平台即可定位到服务端日志。",
-            code.map(|c| c.to_string())
-                .unwrap_or_else(|| "-".to_string()),
-            log_id.unwrap_or("-")
-        ));
+    if let Some(code) = code {
+        out.push_str(&format!("（错误码 {code}）"));
+    }
+    if let Some(log_id) = detail.and_then(|obj| obj.get("log_id")?.as_str()) {
+        out.push_str(&format!("（log_id {log_id}）"));
     }
     out
 }
@@ -741,6 +787,27 @@ pub fn check_scopes() -> ScopeCheck {
     parse_scope_check(text, &required)
 }
 
+/// CLI 将权限查询标为条件授权。仅缺这一项时仍可尝试下载，不拦截其他导出。
+fn scope_gaps(required: &[String], granted: Vec<String>, missing: Vec<String>) -> ScopeCheck {
+    if missing.as_slice() == [MEDIA_AUTH_SCOPE] {
+        return ScopeCheck {
+            state: "limited".into(),
+            required: required.to_vec(),
+            granted,
+            missing,
+            message: format!(
+                "尚未授权查询音视频下载权限（{MEDIA_AUTH_SCOPE}）。可继续下载。若内嵌音视频失败，请在「飞书终端」重新授权。"
+            ),
+        };
+    }
+    let message = format!(
+        "缺少 {} 项授权：{}。请先确认飞书应用已开通这些权限，再到「飞书终端」清除登录态并重新登录。",
+        missing.len(),
+        missing.join("、")
+    );
+    ScopeCheck::missing(required.to_vec(), granted, missing, message)
+}
+
 /// 解析 `auth check --json` 的输出。
 ///
 /// **保守判定**：只有拿到确切的缺项证据（已授予清单逐项比对、或响应里直接给缺项清单）
@@ -831,30 +898,12 @@ fn parse_scope_check(text: &str, required: &[String]) -> ScopeCheck {
                 ),
             );
         }
-        return ScopeCheck::missing(
-            required.to_vec(),
-            granted,
-            missing.clone(),
-            format!(
-                "缺少 {} 项授权：{}。需清除本机登录态并重新登录后才能补齐。",
-                missing.len(),
-                missing.join("、")
-            ),
-        );
+        return scope_gaps(required, granted, missing);
     }
 
     // 2) 响应里直接给了缺项清单
     if let Some(missing) = missing_explicit {
-        return ScopeCheck::missing(
-            required.to_vec(),
-            Vec::new(),
-            missing.clone(),
-            format!(
-                "缺少 {} 项授权：{}。需清除本机登录态并重新登录后才能补齐。",
-                missing.len(),
-                missing.join("、")
-            ),
-        );
+        return scope_gaps(required, Vec::new(), missing);
     }
 
     // 3) 命令自报通过：认为必需 scope 齐全
@@ -1019,7 +1068,7 @@ pub fn config_init_stream(
     }
 }
 
-/// 登录申请的最小只读权限集（14 个，覆盖本项目全部业务命令）
+/// 登录时申请的权限。仅文档素材的导出资格检查是条件权限。
 ///
 /// 注意不要改回 `--domain docs/drive/wiki`：domain 是"大类目"，会捆绑申请
 /// 95+ 个权限（大量写入类），实测 lark-cli 1.0.93 的 `--recommend` 几乎不起
@@ -1027,8 +1076,8 @@ pub fn config_init_stream(
 ///
 /// 注意：显式申请≠最终授权范围。token 实际 scope 由开放平台应用后台已开通的
 /// 权限点决定（向导创建的应用会把预置权限包一并授予，实测 14 申请 → 110+ 授权）。
-/// 授权定稿：**只多不少、不做后台裁剪**（docs/FEISHU_AUTH.md §4.5）——本清单必须
-/// 覆盖全部业务命令，漏一项 → 对应类导出必然失败；多授权不影响任何功能。
+/// 文档音视频：CLI 1.0.93 的 docs +media-download 会先调用 permission.members.auth
+/// 查询当前身份能否 export，再下载素材。查询权限本身不授予文件的导出权。
 ///
 /// `docs:document:export`（2026-10-08 补）：`sheets +workbook-export` 内部走飞书
 /// 「创建导出任务」API（`POST /open-apis/drive/v1/export_tasks`，可用
@@ -1046,11 +1095,13 @@ pub fn config_init_stream(
 /// preview` 走 board 服务的 `download_as_image`，只读权限即可（本机 token 已授权该
 /// 权限点，但授权清单此前没有它——由「只多不少」原则补上）。
 pub const LOGIN_SCOPES: &str = "docx:document:readonly docs:document.content:read \
-     docs:document.media:download docs:document:export \
+     docs:document.media:download docs:permission.member:auth docs:document:export \
      drive:file:download drive:drive.metadata:readonly \
-            wiki:node:read wiki:node:retrieve wiki:space:retrieve \
-sheets:spreadsheet:read base:app:read base:table:read base:record:read base:field:read \
-board:whiteboard:node:read";
+     wiki:node:read wiki:node:retrieve wiki:space:retrieve \
+     sheets:spreadsheet:read base:app:read base:table:read base:record:read base:field:read \
+     board:whiteboard:node:read";
+
+const MEDIA_AUTH_SCOPE: &str = "docs:permission.member:auth";
 
 /// 执行 `lark-cli auth login --scope <LOGIN_SCOPES>`（阻塞模式）
 pub fn auth_login_blocking() -> AppResult<String> {
@@ -2255,6 +2306,88 @@ mod scope_tests {
             .split_whitespace()
             .map(str::to_string)
             .collect()
+    }
+
+    #[test]
+    fn login_requests_media_download_and_its_permission_check() {
+        let required = super::required_scopes();
+        for scope in [
+            "docs:document.media:download",
+            "docs:permission.member:auth",
+        ] {
+            assert_eq!(required.iter().filter(|s| *s == scope).count(), 1);
+        }
+        assert!(!required
+            .iter()
+            .any(|s| s == "drive:drive" || s == "docs:doc"));
+    }
+
+    #[test]
+    fn older_grant_without_media_check_is_nonblocking() {
+        let mut granted = required();
+        granted.retain(|s| s != super::MEDIA_AUTH_SCOPE);
+        let response =
+            serde_json::json!({"ok":false, "granted":granted, "missing":[super::MEDIA_AUTH_SCOPE]});
+        for raw in [
+            response,
+            serde_json::json!({"ok":false, "missing":[super::MEDIA_AUTH_SCOPE]}),
+        ] {
+            let check = parse_scope_check(&raw.to_string(), &required());
+            assert_eq!(check.state, "limited");
+            assert_eq!(check.missing, [super::MEDIA_AUTH_SCOPE]);
+            assert!(check.message.contains("飞书终端"));
+        }
+        let raw = serde_json::json!({"ok":false, "missing":[super::MEDIA_AUTH_SCOPE,"docs:document.media:download"]});
+        assert_eq!(
+            parse_scope_check(&raw.to_string(), &required()).state,
+            "missing"
+        );
+    }
+
+    fn media_error(value: serde_json::Value, code: Option<i32>) -> String {
+        super::format_lark_error(&Some(value), code, &["docs", "+media-download"])
+    }
+
+    #[test]
+    fn shared_media_export_denied_does_not_blame_login() {
+        let message = media_error(
+            serde_json::json!({
+                "type":"authorization","subtype":"permission_denied",
+                "message":"current identity does not have export permission for this document media"
+            }),
+            None,
+        );
+        assert!(message.contains("分享者") && message.contains("无权导出"));
+        assert!(!message.contains("重新登录") && !message.contains("docs:"));
+    }
+
+    #[test]
+    fn media_download_forbidden_is_distinct_from_missing_scopes() {
+        for err in [
+            serde_json::json!({"type":"network","code":403,"message":"HTTP 403 Forbidden","log_id":"test403"}),
+            serde_json::json!({"type":"authorization","subtype":"permission_denied","code":"403"}),
+            serde_json::json!("HTTP 403 Forbidden"),
+        ] {
+            let message = media_error(err, Some(403));
+            assert!(
+                message.contains("403")
+                    && message.contains("授权范围")
+                    && message.contains("分享者")
+            );
+            assert!(!message.contains("表格") && !message.contains("docs:document.media:download"));
+        }
+        for code in [99991672, 99991676, 99991679] {
+            let message = media_error(
+                serde_json::json!({"type":"authorization","message":"permission denied","log_id":"abc"}),
+                Some(code),
+            );
+            assert!(
+                message.contains("飞书终端")
+                    && message.contains(&code.to_string())
+                    && message.contains("abc")
+            );
+            assert!(!message.contains("分享者"));
+        }
     }
 
     #[test]

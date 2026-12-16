@@ -51,6 +51,8 @@ export function describeEnv(
   if (!env.logged_in) return { level: "warning", text: "未登录飞书" };
   if (env.scope_check?.state === "missing")
     return { level: "warning", text: "飞书授权待补齐" };
+  if (env.scope_check?.state === "limited")
+    return { level: "warning", text: "音视频授权待确认" };
   if (env.token_status === "needs_refresh")
     return { level: "warning", text: "飞书登录待刷新" };
   return { level: "ready", text: "环境正常" };
@@ -84,9 +86,9 @@ export const useAuthStore = defineStore("auth", () => {
   const tokenStatus = computed(() => env.value?.token_status ?? null);
 
   // ---- 授权范围（scope）巡检状态 ----
-  /** 巡检状态：ok / missing / unknown / skipped */
+  /** 巡检状态：ok / limited / missing / unknown / skipped */
   const scopeState = computed(() => env.value?.scope_check?.state ?? "");
-  /** 确认缺失的必需 scope（仅 state === "missing" 时非空） */
+  /** 登录申请中未授予的权限，包含条件权限。 */
   const scopeMissing = computed(() => env.value?.scope_check?.missing ?? []);
   /** 面向用户的巡检说明 */
   const scopeMessage = computed(() => env.value?.scope_check?.message ?? "");
@@ -95,6 +97,7 @@ export const useAuthStore = defineStore("auth", () => {
    * unknown / skipped 一律放行：宁可让业务命令自己报错，也不误拦用户。
    */
   const scopesIncomplete = computed(() => scopeState.value === "missing");
+  const mediaScopeLimited = computed(() => scopeState.value === "limited");
 
   const overview = computed<EnvOverview>(() => {
     if (refreshing.value && !env.value)
@@ -265,6 +268,7 @@ export const useAuthStore = defineStore("auth", () => {
     scopeMissing,
     scopeMessage,
     scopesIncomplete,
+    mediaScopeLimited,
     overview,
     loginState,
     deviceCode,

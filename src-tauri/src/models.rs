@@ -46,13 +46,13 @@ pub struct EnvStatus {
 /// 拿不到清单时判 unknown，不阻断任何操作。
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ScopeCheck {
-    /// ok（必需 scope 齐全）/ missing（确认缺项）/ unknown（无法判定）/ skipped（前置未满足）
+    /// ok（全部齐全）/ limited（仅缺条件权限）/ missing（缺必需权限）/ unknown / skipped
     pub state: String,
-    /// 本工具业务命令覆盖的全部必需 scope（`lark.rs::LOGIN_SCOPES`）
+    /// 本工具登录申请的全部 scope（含条件权限）
     pub required: Vec<String>,
     /// 当前 token 已授予的 scope（能解析到时有效，无法判定时为空）
     pub granted: Vec<String>,
-    /// 必需但未授予的 scope（仅 state == "missing" 时非空）
+    /// 尚未授予的 scope（missing 或 limited 时非空）
     pub missing: Vec<String>,
     /// 面向用户的一句话说明
     pub message: String,

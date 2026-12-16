@@ -2,9 +2,9 @@
 
 <img src="./docs/assets/banner.svg" alt="LarkReader 飞书文档与知识库批量下载工具" width="100%"/>
 
-[![Version](https://img.shields.io/badge/version-0.5.0-blue)](https://github.com/LPK3215/LarkReader/releases/latest)
+[![Version](https://img.shields.io/badge/version-0.5.1-blue)](https://github.com/LPK3215/LarkReader/releases/latest)
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-green)](./LICENSE)
-[![Tests](https://img.shields.io/badge/tests-101%20passing-brightgreen)](#验证与实测)
+[![Tests](https://img.shields.io/badge/tests-105%20passing-brightgreen)](#验证与实测)
 
 </div>
 
@@ -48,7 +48,7 @@
 
 在「本地阅读」里点正文链接可用系统播放器打开。移动文档时把旁边的文件夹一起带走。
 
-**能在线播放，为什么没下载到？** 先检查上面的下载开关，再看结果里的「异常明细」。能预览的文件也可能没有原件下载权限。外站播放器和直播链接不支持下载。
+**能在线播放，为什么没下载到？** 先检查下载开关和「异常明细」。如果提示缺少授权，请在「飞书终端 → 授权范围」核对缺项，确认应用已开通后点「清除并重新登录」。如果提示当前账号无权导出原件，请联系分享者确认下载设置。外站播放器和直播链接不支持下载。[查看权限说明](docs/FEISHU_AUTH.md)
 
 ## 其他内容怎么保存？
 
@@ -79,7 +79,7 @@ LarkReader 是独立开源工具，与飞书官方无隶属关系。登录和下
 ## 验证与实测
 
 - v0.5.0 在真实飞书文档中下载了 **15 个视频、11 个音频**，逐个比对 SHA-256，均与上传原件一致。另一个测试页的 20 处引用对应 18 个文件，独立文件和多维表格附件也已核对。[查看测试清单](docs/manual-checklist.md)
-- 101 项单元测试、10 项集成测试通过。另有[示例知识库下载结果](docs/e2e-download-case/)可查看目录、文件名和格式。
+- 105 项单元测试、10 项集成测试通过。另有[示例知识库下载结果](docs/e2e-download-case/)可查看目录、文件名和格式。
 
 ## 开发与贡献
 

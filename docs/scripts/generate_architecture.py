@@ -38,8 +38,8 @@ C = {
 DATA = {
     "commands": 32,
     "rust_files": 15,
-    "rust_loc": 12016,
-    "unit_tests": 101,
+    "rust_loc": 12149,
+    "unit_tests": 105,
     "phases": 9,
     "cli": "1.0.93",
 }
